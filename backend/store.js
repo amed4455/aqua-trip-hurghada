@@ -1,14 +1,22 @@
 // طبقة قاعدة البيانات - PostgreSQL (Supabase)
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const pg = require('pg');
+const { Pool } = pg;
 
-// Supabase بيوقّع شهاداته بـ CA خاص بيه مش موجود في Node، فلازم نمرره عشان التحقق من الشهادة ينجح
-const supabaseCa = fs.readFileSync(path.join(__dirname, 'certs', 'supabase-prod-ca-2021.crt'), 'utf8');
+// أعمدة DATE ترجع نص "YYYY-MM-DD" زي ما هي، مش Date (عشان فرق التوقيت ميغيرش اليوم)
+if (pg.types) pg.types.setTypeParser(1082, (v) => v);
+const money = (v) => (v == null ? null : Number(v));
+const asDay = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v));
+
+// Supabase بيوقّع شهاداته بـ CA خاص بيه مش موجود في Node، فبنمرره عشان نتحقق من الشهادة فعلاً
+// DATABASE_CA_CERT اختياري: لو Supabase غيّر الـ CA نقدر نحط الجديد في الإعدادات من غير تعديل الكود
+const databaseCa =
+  process.env.DATABASE_CA_CERT || fs.readFileSync(path.join(__dirname, 'certs', 'supabase-prod-ca-2021.crt'), 'utf8');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: true, ca: supabaseCa },
+  ssl: { ca: databaseCa, rejectUnauthorized: true },
 });
 
 // بينشئ الجداول أول مرة بس لو مش موجودة، من غير ما يلمس بيانات موجودة
@@ -56,6 +64,18 @@ async function init() {
       created_at TIMESTAMP NOT NULL
     )
   `);
+  // بيانات المسافرين اللي اتضافت بعدين - IF NOT EXISTS عشان متلمسش الحجوزات القديمة
+  await pool.query(`
+    ALTER TABLE bookings
+      ADD COLUMN IF NOT EXISTS nationality VARCHAR(60) NULL,
+      ADD COLUMN IF NOT EXISTS age INT NULL,
+      ADD COLUMN IF NOT EXISTS travel_type VARCHAR(20) NULL,
+      ADD COLUMN IF NOT EXISTS adults INT NULL,
+      ADD COLUMN IF NOT EXISTS children INT NULL,
+      ADD COLUMN IF NOT EXISTS children_ages VARCHAR(100) NULL,
+      ADD COLUMN IF NOT EXISTS hotel VARCHAR(150) NULL
+  `);
+  // التقييمات: اللي بيكتبها الزباين بتبدأ pending ومبتظهرش غير لما صاحب الشركة يوافق
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reviews (
       id CHAR(36) PRIMARY KEY,
@@ -72,6 +92,62 @@ async function init() {
       created_at TIMESTAMP NOT NULL
     )
   `);
+
+  /* ---- صفحة الأدمن: الدخول باليوزر والباسورد + الحسابات ---- */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admins (
+      email VARCHAR(254) PRIMARY KEY,
+      username VARCHAR(40) UNIQUE NOT NULL,
+      hash CHAR(128) NOT NULL,
+      salt CHAR(32) NOT NULL,
+      failed_attempts INT NOT NULL DEFAULT 0,
+      locked_until BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMP NOT NULL
+    )
+  `);
+  await pool.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS amount NUMERIC(12, 2) NULL');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_prices (
+      destination VARCHAR(100) PRIMARY KEY,
+      adult_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      child_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      updated_at TIMESTAMP NOT NULL
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS expenses (
+      id CHAR(36) PRIMARY KEY,
+      day DATE NOT NULL,
+      category VARCHAR(40) NOT NULL,
+      description VARCHAR(200) NULL,
+      amount NUMERIC(12, 2) NOT NULL,
+      created_at TIMESTAMP NOT NULL
+    )
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS expenses_day_idx ON expenses (day)');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS closings (
+      day DATE PRIMARY KEY,
+      income NUMERIC(12, 2) NOT NULL,
+      expenses NUMERIC(12, 2) NOT NULL,
+      net NUMERIC(12, 2) NOT NULL,
+      bookings_count INT NOT NULL,
+      notes TEXT NULL,
+      closed_by VARCHAR(254) NOT NULL,
+      closed_at TIMESTAMP NOT NULL
+    )
+  `);
+  // سعر اليورو بالجنيه وقت تقفيل اليوم (الدخل باليورو والمصاريف والصافي بالجنيه)
+  await pool.query('ALTER TABLE closings ADD COLUMN IF NOT EXISTS rate NUMERIC(12, 4) NULL');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS settings (
+      key VARCHAR(40) PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  `);
+  // مرة واحدة بس: كل أسعار الرحلات باليورو، فلو العملة المحفوظة لسه جنيه مصري حولها لـ €
+  const { rowCount } = await pool.query("INSERT INTO settings (key, value) VALUES ('currency_eur_v1', '1') ON CONFLICT (key) DO NOTHING");
+  if (rowCount) await pool.query("UPDATE settings SET value = '€' WHERE key = 'currency' AND value IN ('ج.م', 'جنيه', 'EGP')");
 }
 
 let readyPromise = init();
@@ -85,6 +161,80 @@ function rowToUser(row) {
     phone: row.phone || '',
     createdAt: row.created_at,
     verifiedAt: row.verified_at,
+  };
+}
+
+function rowToBooking(r) {
+  return {
+    id: r.id,
+    ref: r.ref,
+    email: r.email,
+    name: r.name || '',
+    phone: r.phone || '',
+    destination: r.destination,
+    dateTime: r.date_time,
+    persons: r.persons,
+    category: r.category || '',
+    request: r.request || '',
+    status: r.status,
+    createdAt: r.created_at,
+    nationality: r.nationality || '',
+    age: r.age,
+    travelType: r.travel_type || '',
+    // الحجوزات القديمة مكانش فيها بالغين/أطفال، فبنعتبر كل الأفراد بالغين
+    adults: r.adults != null ? r.adults : r.persons,
+    children: r.children != null ? r.children : 0,
+    childrenAges: r.children_ages || '',
+    hotel: r.hotel || '',
+    amount: money(r.amount),
+  };
+}
+
+function rowToAdmin(r) {
+  if (!r) return null;
+  return {
+    email: r.email,
+    username: r.username,
+    hash: r.hash,
+    salt: r.salt,
+    failedAttempts: r.failed_attempts,
+    lockedUntil: Number(r.locked_until),
+  };
+}
+
+function rowToExpense(r) {
+  return { id: r.id, day: asDay(r.day), category: r.category, description: r.description || '', amount: money(r.amount), createdAt: r.created_at };
+}
+
+function rowToClosing(r) {
+  if (!r) return null;
+  return {
+    day: asDay(r.day),
+    income: money(r.income),
+    expenses: money(r.expenses),
+    net: money(r.net),
+    rate: r.rate != null ? Number(r.rate) : null,
+    bookingsCount: r.bookings_count,
+    notes: r.notes || '',
+    closedBy: r.closed_by,
+    closedAt: r.closed_at,
+  };
+}
+
+function rowToReview(r) {
+  return {
+    id: r.id,
+    name: r.name,
+    country: r.country || '',
+    rating: r.rating,
+    trip: r.trip,
+    text: r.text,
+    source: r.source,
+    sourceUrl: r.source_url || '',
+    dateLabel: r.date_label || '',
+    reply: r.reply || '',
+    status: r.status,
+    createdAt: r.created_at,
   };
 }
 
@@ -198,8 +348,9 @@ module.exports = {
 
   async addBooking(booking) {
     await pool.query(
-      `INSERT INTO bookings (id, ref, email, name, phone, destination, date_time, persons, category, request, status, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `INSERT INTO bookings (id, ref, email, name, phone, destination, date_time, persons, category, request, status, created_at,
+         nationality, age, travel_type, adults, children, children_ages, hotel, amount)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
       [
         booking.id,
         booking.ref,
@@ -213,56 +364,199 @@ module.exports = {
         booking.request || null,
         booking.status,
         new Date(booking.createdAt),
+        booking.nationality || null,
+        booking.age || null,
+        booking.travelType || null,
+        booking.adults,
+        booking.children,
+        booking.childrenAges || null,
+        booking.hotel || null,
+        booking.amount == null ? null : booking.amount,
       ]
     );
   },
 
   async getBookingsByEmail(email) {
     const { rows } = await pool.query('SELECT * FROM bookings WHERE email = $1 ORDER BY created_at DESC', [email]);
-    return rows.map((r) => ({
-      id: r.id,
-      ref: r.ref,
-      email: r.email,
-      name: r.name || '',
-      phone: r.phone || '',
-      destination: r.destination,
-      dateTime: r.date_time,
-      persons: r.persons,
-      category: r.category || '',
-      request: r.request || '',
-      status: r.status,
-      createdAt: r.created_at,
-    }));
+    return rows.map(rowToBooking);
   },
 
-  // الريفيوهات المنشورة بس، الأحدث الأول. created_at متخزن UTC من غير timezone، فبنحدده هنا عشان الوقت يطلع صح على أي جهاز
-  async getReviews() {
+  // لصفحة الأدمن: كل الحجوزات، الأحدث في الميعاد الأول
+  async getAllBookings(limit) {
+    const { rows } = await pool.query('SELECT * FROM bookings ORDER BY date_time DESC, created_at DESC LIMIT $1', [limit]);
+    return rows.map(rowToBooking);
+  },
+
+  // بيرجّع الحجز بعد التعديل، أو null لو مش موجود
+  async updateBookingStatus(id, status) {
+    const { rows } = await pool.query('UPDATE bookings SET status = $1 WHERE id = $2 RETURNING *', [status, id]);
+    return rows[0] ? rowToBooking(rows[0]) : null;
+  },
+
+  async addReview(r) {
     const { rows } = await pool.query(
-      `SELECT *, created_at AT TIME ZONE 'UTC' AS created_at_utc
-       FROM reviews WHERE status = $1 ORDER BY created_at DESC`,
-      ['approved']
+      `INSERT INTO reviews (id, name, country, rating, trip, text, source, source_url, date_label, reply, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+      [r.id, r.name, r.country || null, r.rating, r.trip, r.text, r.source, r.sourceUrl || null,
+        r.dateLabel || null, r.reply || null, r.status, new Date()]
     );
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      country: r.country || '',
-      rating: r.rating,
-      trip: r.trip || '',
-      text: r.text,
-      source: r.source || '',
-      sourceUrl: r.source_url || '',
-      dateLabel: r.date_label || '',
-      reply: r.reply || '',
-      createdAt: r.created_at_utc,
-    }));
+    return rowToReview(rows[0]);
   },
 
-  // بيتسجل pending ومش بيظهر في الموقع غير لما يتراجع ويبقى approved. الوقت بيتبعت نص UTC زي باقي الصفوف
-  async addReview(review) {
-    await pool.query(
-      `INSERT INTO reviews (id, name, country, rating, trip, text, status, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7)`,
-      [review.id, review.name, review.country || null, review.rating, review.trip, review.text, review.createdAt]
+  async getApprovedReviews(limit) {
+    const { rows } = await pool.query(
+      "SELECT * FROM reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT $1", [limit]
     );
+    return rows.map(rowToReview);
+  },
+
+  async getAllReviews(limit) {
+    const { rows } = await pool.query('SELECT * FROM reviews ORDER BY created_at DESC LIMIT $1', [limit]);
+    return rows.map(rowToReview);
+  },
+
+  // patch فيه status و/أو reply بس
+  async updateReview(id, patch) {
+    const { rows } = await pool.query(
+      `UPDATE reviews SET status = COALESCE($1, status), reply = CASE WHEN $2::boolean THEN $3 ELSE reply END
+       WHERE id = $4 RETURNING *`,
+      [patch.status || null, patch.reply !== undefined, patch.reply || null, id]
+    );
+    return rows[0] ? rowToReview(rows[0]) : null;
+  },
+
+  async deleteReview(id) {
+    const { rowCount } = await pool.query('DELETE FROM reviews WHERE id = $1', [id]);
+    return rowCount > 0;
+  },
+
+  /* ---- admins ---- */
+  async getAdminByUsername(username) {
+    const { rows } = await pool.query('SELECT * FROM admins WHERE username = $1', [username]);
+    return rowToAdmin(rows[0]);
+  },
+
+  async getAdminByEmail(email) {
+    const { rows } = await pool.query('SELECT * FROM admins WHERE email = $1', [email]);
+    return rowToAdmin(rows[0]);
+  },
+
+  // بيرجّع false لو اسم المستخدم مستخدم لأدمن تاني
+  async setAdminCredentials(email, username, hash, salt) {
+    const taken = await this.getAdminByUsername(username);
+    if (taken && taken.email !== email) return false;
+    await pool.query(
+      `INSERT INTO admins (email, username, hash, salt, failed_attempts, locked_until, updated_at)
+       VALUES ($1, $2, $3, $4, 0, 0, $5)
+       ON CONFLICT (email) DO UPDATE SET username = EXCLUDED.username, hash = EXCLUDED.hash, salt = EXCLUDED.salt,
+         failed_attempts = 0, locked_until = 0, updated_at = EXCLUDED.updated_at`,
+      [email, username, hash, salt, new Date()]
+    );
+    return true;
+  },
+
+  async setAdminFailures(email, failedAttempts, lockedUntil) {
+    await pool.query('UPDATE admins SET failed_attempts = $1, locked_until = $2 WHERE email = $3', [failedAttempts, lockedUntil, email]);
+  },
+
+  /* ---- الأسعار والإعدادات ---- */
+  async getTripPrices() {
+    const { rows } = await pool.query('SELECT * FROM trip_prices ORDER BY destination');
+    return rows.map((r) => ({ destination: r.destination, adultPrice: money(r.adult_price), childPrice: money(r.child_price) }));
+  },
+
+  async getTripPrice(destination) {
+    const { rows } = await pool.query('SELECT * FROM trip_prices WHERE destination = $1', [destination]);
+    return rows[0] ? { adultPrice: money(rows[0].adult_price), childPrice: money(rows[0].child_price) } : null;
+  },
+
+  async setTripPrice(destination, adultPrice, childPrice) {
+    await pool.query(
+      `INSERT INTO trip_prices (destination, adult_price, child_price, updated_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (destination) DO UPDATE SET adult_price = EXCLUDED.adult_price, child_price = EXCLUDED.child_price,
+         updated_at = EXCLUDED.updated_at`,
+      [destination, adultPrice, childPrice, new Date()]
+    );
+  },
+
+  async getSetting(key) {
+    const { rows } = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
+    return rows[0] ? rows[0].value : null;
+  },
+
+  async setSetting(key, value) {
+    await pool.query(
+      'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
+      [key, value]
+    );
+  },
+
+  /* ---- الحسابات ---- */
+  async getBooking(id) {
+    const { rows } = await pool.query('SELECT * FROM bookings WHERE id = $1', [id]);
+    return rows[0] ? rowToBooking(rows[0]) : null;
+  },
+
+  async updateBookingAmount(id, amount) {
+    const { rows } = await pool.query('UPDATE bookings SET amount = $1 WHERE id = $2 RETURNING *', [amount, id]);
+    return rows[0] ? rowToBooking(rows[0]) : null;
+  },
+
+  // prefix = "YYYY-MM-DD" ليوم، أو "YYYY-MM" لشهر (date_time متخزن "YYYY-MM-DDTHH:mm")
+  async getBookingsByDayPrefix(prefix) {
+    const { rows } = await pool.query(
+      "SELECT * FROM bookings WHERE date_time LIKE $1 ORDER BY date_time", [prefix + '%']
+    );
+    return rows.map(rowToBooking);
+  },
+
+  async getExpenses(from, to) {
+    const { rows } = await pool.query(
+      'SELECT * FROM expenses WHERE day >= $1 AND day <= $2 ORDER BY day, created_at', [from, to]
+    );
+    return rows.map(rowToExpense);
+  },
+
+  async getExpense(id) {
+    const { rows } = await pool.query('SELECT * FROM expenses WHERE id = $1', [id]);
+    return rows[0] ? rowToExpense(rows[0]) : null;
+  },
+
+  async addExpense(e) {
+    const { rows } = await pool.query(
+      `INSERT INTO expenses (id, day, category, description, amount, created_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [e.id, e.day, e.category, e.description || null, e.amount, new Date()]
+    );
+    return rowToExpense(rows[0]);
+  },
+
+  async deleteExpense(id) {
+    const { rowCount } = await pool.query('DELETE FROM expenses WHERE id = $1', [id]);
+    return rowCount > 0;
+  },
+
+  async getClosing(day) {
+    const { rows } = await pool.query('SELECT * FROM closings WHERE day = $1', [day]);
+    return rowToClosing(rows[0]);
+  },
+
+  async getClosings(from, to) {
+    const { rows } = await pool.query('SELECT * FROM closings WHERE day >= $1 AND day <= $2 ORDER BY day', [from, to]);
+    return rows.map(rowToClosing);
+  },
+
+  // بيرجّع false لو اليوم متقفل قبل كده
+  async addClosing(c) {
+    const { rowCount } = await pool.query(
+      `INSERT INTO closings (day, income, expenses, net, rate, bookings_count, notes, closed_by, closed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (day) DO NOTHING`,
+      [c.day, c.income, c.expenses, c.net, c.rate, c.bookingsCount, c.notes || null, c.closedBy, new Date()]
+    );
+    return rowCount > 0;
+  },
+
+  async deleteClosing(day) {
+    const { rowCount } = await pool.query('DELETE FROM closings WHERE day = $1', [day]);
+    return rowCount > 0;
   },
 };

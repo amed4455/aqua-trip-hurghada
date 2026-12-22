@@ -341,46 +341,133 @@ async function newBookingRef() {
   }
 }
 
+const TRAVEL_TYPES = {
+  alone: { en: 'Alone', ar: 'لوحده' },
+  couple: { en: 'Couple', ar: 'زوجين' },
+  family: { en: 'Family', ar: 'عيلة' },
+  friends: { en: 'Friends / group', ar: 'أصحاب / مجموعة' },
+};
+
+// الإيميل اللي بيوصله إشعار كل حجز جديد - لو مش مضبوط بيتبعت لإيميل Gmail نفسه اللي بيبعت
+const OWNER_EMAIL = process.env.OWNER_EMAIL || process.env.GMAIL_USER || '';
+
+const DEFAULT_CURRENCY = "€";
+const DEFAULT_EXPENSE_CURRENCY = "ج.م";
+const formatMoney = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+function ownerBookingText(b, currency) {
+  const lines = [
+    `🆕 حجز جديد - ${b.ref}`,
+    '',
+    `👤 الاسم: ${b.name || '-'}`,
+    `📱 الموبايل: ${b.phone}`,
+    `✉️ الإيميل: ${b.email}`,
+    `🌍 الجنسية: ${b.nationality}`,
+    `🎂 السن: ${b.age}`,
+    '',
+    `👥 مسافر: ${TRAVEL_TYPES[b.travelType].ar}`,
+    `🧑 بالغين: ${b.adults}`,
+    `🧒 أطفال: ${b.children}${b.children && b.childrenAges ? ` (أعمارهم: ${b.childrenAges})` : ''}`,
+    `👨‍👩‍👧 إجمالي الأفراد: ${b.persons}`,
+    '',
+    `📍 الرحلة: ${b.destination}`,
+    `📅 الميعاد: ${b.dateTime.replace('T', ' ')}`,
+    `🏨 الفندق / مكان التوصيل: ${b.hotel || '-'}`,
+    `💰 السعر: ${b.amount != null ? `${formatMoney(b.amount)} ${currency}` : 'مش متحدد - حدد أسعار الرحلات من صفحة الأدمن > الإعدادات'}`,
+  ];
+  if (b.request) lines.push(`📝 طلبات خاصة: ${b.request}`);
+  return lines.join('\n');
+}
+
+// بيبلغ صاحب الشركة بالحجز (إيميل + واتساب لو البوت شغال). مابيوقعش الحجز لو الإشعار فشل
+async function notifyOwner(req, booking) {
+  const currency = (await store.getSetting("currency")) || DEFAULT_CURRENCY;
+  const text = ownerBookingText(booking, currency);
+  const whatsapp = req.app.get('notifyOwnerWhatsApp');
+  const jobs = [];
+  if (OWNER_EMAIL) {
+    jobs.push(sendMail({ to: OWNER_EMAIL, subject: `🆕 حجز جديد ${booking.ref} - ${booking.destination}`, text }));
+  }
+  if (whatsapp) jobs.push(Promise.resolve().then(() => whatsapp(text)));
+  const results = await Promise.allSettled(jobs);
+  results.forEach((r) => {
+    if (r.status === 'rejected') console.error('فشل إشعار صاحب الشركة بالحجز:', r.reason && r.reason.message);
+  });
+  if (!OWNER_EMAIL && !whatsapp) console.log(`[DEV] إشعار حجز لصاحب الشركة:\n${text}\n`);
+}
+
+function toInt(value) {
+  const n = Number(value);
+  return Number.isInteger(n) ? n : NaN;
+}
+
 router.post('/bookings', requireAuth, rateLimit(20, 60 * 1000), async (req, res, next) => {
   try {
     const destination = cleanText(req.body.destination, 100);
     const dateTime = cleanText(req.body.dateTime, 40);
-    const category = cleanText(req.body.category || '', 50);
     const request = cleanText(req.body.request || '', 1000);
     const name = cleanText(req.body.name || '', 100);
-    const persons = Number(req.body.persons);
+    const phone = cleanText(req.body.phone, 30);
+    const nationality = cleanText(req.body.nationality, 60);
+    const age = toInt(req.body.age);
+    const travelType = typeof req.body.travelType === 'string' ? req.body.travelType : '';
+    const adults = toInt(req.body.adults);
+    const children = toInt(req.body.children || 0);
+    const childrenAges = cleanText(req.body.childrenAges || '', 100);
+    const hotel = cleanText(req.body.hotel || '', 150);
 
     const when = dateTime ? Date.parse(dateTime) : NaN;
     if (
       !destination ||
       Number.isNaN(when) ||
       when < Date.now() ||
-      !Number.isInteger(persons) ||
-      persons < 1 ||
-      persons > 50 ||
-      category === null ||
+      !phone ||
+      !PHONE_RE.test(phone) ||
+      !nationality ||
+      !(age >= 1 && age <= 120) ||
+      !TRAVEL_TYPES[travelType] ||
+      !(adults >= 1 && adults <= 30) ||
+      !(children >= 0 && children <= 20) ||
+      (travelType === 'alone' && (adults !== 1 || children !== 0)) ||
+      childrenAges === null ||
+      hotel === null ||
       request === null ||
       name === null
     ) {
       return res.status(400).json({ error: 'invalid_input' });
     }
 
-    if (name && !req.user.name) {
-      req.user = await store.upsertUser(req.user.email, { name });
+    const profilePatch = {};
+    if (name && !req.user.name) profilePatch.name = name;
+    if (!req.user.phone) profilePatch.phone = phone;
+    if (Object.keys(profilePatch).length) {
+      req.user = await store.upsertUser(req.user.email, profilePatch);
     }
+
+    // السعر بيتحسب من أسعار الرحلة (بالغ/طفل) اللي صاحب الشركة حاططها، ويقدر يعدّله بعدين
+    const price = await store.getTripPrice(destination);
+    const amount = price ? adults * price.adultPrice + children * price.childPrice : null;
 
     const booking = {
       id: crypto.randomUUID(),
       ref: await newBookingRef(),
       email: req.user.email,
       name: name || req.user.name || '',
-      phone: req.user.phone || '',
+      phone,
+      nationality,
+      age,
+      travelType,
+      adults,
+      children,
+      childrenAges: children ? childrenAges : '',
+      hotel,
       destination,
       dateTime,
-      persons,
-      category,
+      persons: adults + children,
+      amount,
+      category: TRAVEL_TYPES[travelType].en,
       request,
-      status: 'confirmed',
+      status: 'pending', // صاحب الشركة بيأكده من صفحة الأدمن
       createdAt: new Date().toISOString(),
     };
     await store.addBooking(booking);
@@ -392,12 +479,16 @@ router.post('/bookings', requireAuth, rateLimit(20, 60 * 1000), async (req, res,
         subject: `Aqua Trip Hurghada - booking ${booking.ref}`,
         text:
           `Your booking is confirmed.\n\nBooking number: ${booking.ref}\n` +
-          `Destination: ${booking.destination}\nDate: ${booking.dateTime}\nPersons: ${booking.persons}\n\n` +
+          `Trip: ${booking.destination}\nDate: ${booking.dateTime.replace('T', ' ')}\n` +
+          `Adults: ${booking.adults}\nChildren: ${booking.children}\n` +
+          `Pickup: ${booking.hotel || '-'}\n\n` +
+          `Our team will contact you on WhatsApp (${booking.phone}) to confirm the pickup time.\n\n` +
           `تم تأكيد حجزك. رقم الحجز: ${booking.ref}`,
       });
     } catch (err) {
       console.error('فشل إرسال إيميل تأكيد الحجز:', err.message);
     }
+    await notifyOwner(req, booking);
     res.status(201).json({ booking, emailSent });
   } catch (err) {
     next(err);
@@ -413,42 +504,505 @@ router.get('/bookings', requireAuth, async (req, res, next) => {
   }
 });
 
-router.get('/reviews', async (req, res, next) => {
+/* ---------- Admin (صفحة إدارة الحجوزات لصاحب الشركة) ---------- */
+// الأدمن بيدخل بنفس كود الإيميل العادي، والسيرفر بيتأكد إن إيميله في ADMIN_EMAILS
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || process.env.OWNER_EMAIL || '')
+  .split(',')
+  .map((e) => normalizeEmail(e))
+  .filter(Boolean);
+const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
+
+function requireAdmin(req, res, next) {
+  if (!ADMIN_EMAILS.includes(req.user.email)) return res.status(403).json({ error: 'not_admin' });
+  next();
+}
+
+router.get('/admin/bookings', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    res.json({ reviews: await store.getReviews() });
+    res.json({ bookings: await store.getAllBookings(2000) });
   } catch (err) {
     next(err);
   }
 });
 
-const REVIEW_TRIPS = ['orangebay', 'hulahula', 'speedboat', 'transfer'];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-\d{2}$/;
+const bookingDay = (b) => String(b.dateTime).slice(0, 10);
 
-router.post('/reviews', rateLimit(5, 60 * 60 * 1000), async (req, res, next) => {
+// مبلغ صحيح: رقم من 0 لـ 10 مليون بحد أقصى قرشين بعد العلامة
+function parseAmount(value) {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1e7) return null;
+  return Math.round(n * 100) / 100;
+}
+
+// الحالة "status" أو السعر "amount" (أو الاتنين). السعر مايتعدلش في يوم متقفل
+router.patch('/admin/bookings/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    // خانة website مخفية عن الزوار، فلو اتملت يبقى بوت: بنرد عادي من غير ما نسجل
-    if (req.body.website) return res.status(201).json({ ok: true });
-
-    const name = cleanText(req.body.name, 60);
-    const country = cleanText(req.body.country || '', 60);
-    const text = cleanText(req.body.text, 600);
-    const { rating, trip } = req.body;
+    const { status } = req.body;
+    const hasAmount = Object.prototype.hasOwnProperty.call(req.body, 'amount');
+    const amount = hasAmount && req.body.amount !== null ? parseAmount(req.body.amount) : null;
     if (
-      !name ||
-      country === null ||
-      !text ||
-      text.length < 20 ||
-      !Number.isInteger(rating) ||
-      rating < 1 ||
-      rating > 5 ||
-      !REVIEW_TRIPS.includes(trip)
+      !/^[0-9a-f-]{36}$/i.test(req.params.id) ||
+      (status === undefined && !hasAmount) ||
+      (status !== undefined && !BOOKING_STATUSES.includes(status)) ||
+      (hasAmount && req.body.amount !== null && amount === null)
     ) {
       return res.status(400).json({ error: 'invalid_input' });
     }
+    let booking = await store.getBooking(req.params.id);
+    if (!booking) return res.status(404).json({ error: 'not_found' });
+    if (hasAmount && (await store.getClosing(bookingDay(booking)))) return res.status(409).json({ error: 'day_closed' });
+    if (status !== undefined) booking = await store.updateBookingStatus(req.params.id, status);
+    if (hasAmount) booking = await store.updateBookingAmount(req.params.id, amount);
+    res.json({ booking });
+  } catch (err) {
+    next(err);
+  }
+});
 
-    await store.addReview({
-      id: crypto.randomUUID(), name, country, rating, trip, text, createdAt: new Date().toISOString(),
-    });
+/* ---------- دخول الأدمن باليوزر والباسورد ---------- */
+// الباسورد متخزن scrypt + salt بس (عمره ما بيتخزن زي ما هو). بعد 5 محاولات غلط الحساب بيتقفل 15 دقيقة
+const scrypt = require('util').promisify(crypto.scrypt);
+const USERNAME_RE = /^[a-z0-9._-]{2,40}$/;
+const MAX_LOGIN_FAILURES = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const hashPassword = async (password, salt) => (await scrypt(password, salt, 64)).toString('hex');
+
+async function startSession(res, email) {
+  const token = crypto.randomBytes(32).toString('hex');
+  await store.setSession(sha256(token), { email, expiresAt: Date.now() + SESSION_TTL_MS });
+  await store.prune();
+  return token;
+}
+
+router.post('/admin/login', rateLimit(20, 15 * 60 * 1000), async (req, res, next) => {
+  try {
+    const username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!username || !password || password.length > 200) return res.status(400).json({ error: 'bad_credentials' });
+
+    const admin = await store.getAdminByUsername(username);
+    if (!admin) {
+      await hashPassword(password, '0'.repeat(32)); // نفس الوقت تقريباً، عشان محدش يعرف اليوزر موجود ولا لأ
+      return res.status(401).json({ error: 'bad_credentials' });
+    }
+    if (admin.lockedUntil > Date.now()) {
+      return res.status(429).json({ error: 'locked', minutes: Math.ceil((admin.lockedUntil - Date.now()) / 60000) });
+    }
+    const expected = Buffer.from(admin.hash, 'hex');
+    const actual = Buffer.from(await hashPassword(password, admin.salt), 'hex');
+    if (!crypto.timingSafeEqual(expected, actual)) {
+      const failures = admin.failedAttempts + 1;
+      const locked = failures >= MAX_LOGIN_FAILURES;
+      await store.setAdminFailures(admin.email, locked ? 0 : failures, locked ? Date.now() + LOCK_MS : 0);
+      return res.status(locked ? 429 : 401).json(locked ? { error: 'locked', minutes: LOCK_MS / 60000 } : { error: 'bad_credentials' });
+    }
+    if (!ADMIN_EMAILS.includes(admin.email)) return res.status(403).json({ error: 'not_admin' });
+    if (admin.failedAttempts) await store.setAdminFailures(admin.email, 0, 0);
+    if (!(await store.getUser(admin.email))) await store.upsertUser(admin.email, { verifiedAt: new Date().toISOString() });
+    res.json({ token: await startSession(res, admin.email) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// لينك إعداد لمرة واحدة: لو كود الإيميل مش بيوصل، صاحب الشركة يدخل بمفتاح ADMIN_SETUP_KEY (متحط على Vercel)
+// ويعمل اليوزر والباسورد. بيبطل يشتغل لوحده أول ما الأدمن يبقى ليه يوزر وباسورد
+router.post('/admin/setup-login', rateLimit(10, 15 * 60 * 1000), async (req, res, next) => {
+  try {
+    const expected = process.env.ADMIN_SETUP_KEY || '';
+    const key = typeof req.body.key === 'string' ? req.body.key : '';
+    const email = ADMIN_EMAILS[0];
+    const a = Buffer.from(sha256(key)), b = Buffer.from(sha256(expected));
+    if (expected.length < 32 || !email || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'bad_setup_key' });
+    if (await store.getAdminByEmail(email)) return res.status(410).json({ error: 'setup_used' });
+    if (!(await store.getUser(email))) await store.upsertUser(email, { verifiedAt: new Date().toISOString() });
+    res.json({ token: await startSession(res, email) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/account', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const admin = await store.getAdminByEmail(req.user.email);
+    res.json({ email: req.user.email, username: admin ? admin.username : null });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// أول مرة (بعد الدخول بكود الإيميل) أو لتغيير اليوزر/الباسورد
+router.put('/admin/account', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!USERNAME_RE.test(username)) return res.status(400).json({ error: 'bad_username' });
+    if (password.length < 8 || password.length > 200) return res.status(400).json({ error: 'weak_password' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    const ok = await store.setAdminCredentials(req.user.email, username, await hashPassword(password, salt), salt);
+    if (!ok) return res.status(409).json({ error: 'username_taken' });
+    res.json({ username });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- الأسعار والإعدادات ---------- */
+// سعر اليورو بالجنيه بيتجاب لوحده من أسعار السوق وبيتحفظ، وبيتحدّث لو عدّى عليه أكتر من RATE_MAX_AGE
+const RATE_MAX_AGE = 3 * 60 * 60 * 1000;
+const RATE_SOURCES = [
+  ['open.er-api.com', 'https://open.er-api.com/v6/latest/EUR', (j) => j && j.result === 'success' && j.rates && j.rates.EGP],
+  ['currency-api', 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json', (j) => j && j.eur && j.eur.egp],
+];
+let rateRefresh = null; // طلب تحديث واحد بس في نفس الوقت
+
+async function fetchEurEgp() {
+  for (const [source, url, pick] of RATE_SOURCES) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (!r.ok) continue;
+      const v = Number(pick(await r.json()));
+      if (Number.isFinite(v) && v > 1 && v < 10000) return { rate: round2(v), source };
+    } catch (err) {
+      // جرّب المصدر اللي بعده
+    }
+  }
+  return null;
+}
+
+// force: تحديث دلوقتي حتى لو السعر المحفوظ لسه جديد (زرار "حدّث السعر" في الإعدادات)
+async function currentRate(force = false) {
+  const [saved, savedAt, savedSource, manual] = await Promise.all([
+    store.getSetting('eur_rate_auto'), store.getSetting('eur_rate_auto_at'), store.getSetting('eur_rate_auto_source'), store.getSetting('eur_rate'),
+  ]);
+  if (!force && saved && Date.now() - Number(savedAt) < RATE_MAX_AGE) {
+    return { rate: Number(saved), rateUpdatedAt: Number(savedAt), rateSource: savedSource || '', rateAuto: true };
+  }
+  if (!rateRefresh) {
+    rateRefresh = (async () => {
+      const fresh = await fetchEurEgp();
+      if (fresh) {
+        const at = Date.now();
+        await store.setSetting('eur_rate_auto', String(fresh.rate));
+        await store.setSetting('eur_rate_auto_at', String(at));
+        await store.setSetting('eur_rate_auto_source', fresh.source);
+        return { ...fresh, at };
+      }
+      return null;
+    })().finally(() => { rateRefresh = null; });
+  }
+  const fresh = await rateRefresh;
+  if (fresh) return { rate: fresh.rate, rateUpdatedAt: fresh.at, rateSource: fresh.source, rateAuto: true };
+  // مصادر الأسعار مش شغالة: آخر سعر اتجاب، ولو مفيش خالص السعر اللي اتكتب بالإيد
+  if (saved) return { rate: Number(saved), rateUpdatedAt: Number(savedAt), rateSource: savedSource || '', rateAuto: true, rateStale: true };
+  return { rate: manual ? Number(manual) : null, rateUpdatedAt: null, rateSource: '', rateAuto: false };
+}
+
+// الأسعار والدخل باليورو، والمصاريف بالجنيه. سعر التحويل (1 يورو = كام جنيه) بيحوّل الدخل لجنيه عشان نحسب الصافي
+async function moneySettings(forceRate = false) {
+  const [currency, expenseCurrency, rateInfo] = await Promise.all([
+    store.getSetting('currency'), store.getSetting('expense_currency'), currentRate(forceRate),
+  ]);
+  return {
+    currency: currency || DEFAULT_CURRENCY,
+    expenseCurrency: expenseCurrency || DEFAULT_EXPENSE_CURRENCY,
+    ...rateInfo,
+  };
+}
+
+router.get('/admin/prices', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    res.json({ prices: await store.getTripPrices(), ...(await moneySettings()) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/rate/refresh', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const settings = await moneySettings(true);
+    if (!settings.rate || settings.rateStale || !settings.rateAuto) return res.status(503).json({ error: 'rate_unavailable', ...settings });
+    res.json(settings);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/admin/prices', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const destination = cleanText(req.body.destination, 100);
+    const adultPrice = parseAmount(req.body.adultPrice);
+    const childPrice = parseAmount(req.body.childPrice);
+    if (!destination || adultPrice === null || childPrice === null) return res.status(400).json({ error: 'invalid_input' });
+    await store.setTripPrice(destination, adultPrice, childPrice);
+    res.json({ destination, adultPrice, childPrice });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/admin/settings', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    // كل خانة اختيارية، واللي مش مبعوت بيفضل زي ما هو
+    const given = (k) => req.body[k] != null && req.body[k] !== '';
+    const currency = given('currency') ? cleanText(req.body.currency, 10) : undefined;
+    const expenseCurrency = given('expenseCurrency') ? cleanText(req.body.expenseCurrency, 10) : undefined;
+    const rate = given('rate') ? parseAmount(req.body.rate) : undefined;
+    if (currency === null || currency === '' || expenseCurrency === null || expenseCurrency === '' || rate === null || rate === 0) {
+      return res.status(400).json({ error: 'invalid_input' });
+    }
+    if (currency) await store.setSetting('currency', currency);
+    if (expenseCurrency) await store.setSetting('expense_currency', expenseCurrency);
+    if (rate) await store.setSetting('eur_rate', String(rate));
+    res.json(await moneySettings());
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- حسابات اليوم / الشهر ---------- */
+// الدخل = سعر الحجوزات المؤكدة واللي اتنفذت في يوم الرحلة. اللي مستنية تأكيد بتظهر "متوقع" ومش محسوبة
+const COUNTED = ['confirmed', 'completed'];
+const round2 = (n) => Math.round(n * 100) / 100;
+
+// income باليورو، expenses و net بالجنيه (net = income × rate - expenses). من غير سعر تحويل net بيبقى null
+function dayTotals(bookings, expenses, rate) {
+  const counted = bookings.filter((b) => COUNTED.includes(b.status));
+  const income = round2(counted.reduce((s, b) => s + (b.amount || 0), 0));
+  const spent = round2(expenses.reduce((s, e) => s + e.amount, 0));
+  return {
+    income,
+    expenses: spent,
+    rate: rate || null,
+    net: rate ? round2(income * rate - spent) : null,
+    bookingsCount: counted.length,
+    missingPrices: counted.filter((b) => b.amount == null).length,
+    expected: round2(bookings.filter((b) => b.status === 'pending').reduce((s, b) => s + (b.amount || 0), 0)),
+    people: counted.reduce((s, b) => s + (Number(b.persons) || 0), 0),
+  };
+}
+
+router.get('/admin/finance/day', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const day = String(req.query.date || '');
+    if (!DAY_RE.test(day)) return res.status(400).json({ error: 'invalid_input' });
+    const [bookings, expenses, closing, settings] = await Promise.all([
+      store.getBookingsByDayPrefix(day), store.getExpenses(day, day), store.getClosing(day), moneySettings(),
+    ]);
+    const active = bookings.filter((b) => b.status !== 'cancelled');
+    res.json({ date: day, bookings: active, expenses, closing, totals: dayTotals(active, expenses, settings.rate), ...settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/finance/month', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const month = String(req.query.month || '');
+    if (!MONTH_RE.test(month)) return res.status(400).json({ error: 'invalid_input' });
+    const [y, m] = month.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const from = `${month}-01`;
+    const to = `${month}-${String(last).padStart(2, '0')}`;
+    const [bookings, expenses, closings, settings] = await Promise.all([
+      store.getBookingsByDayPrefix(month), store.getExpenses(from, to), store.getClosings(from, to), moneySettings(),
+    ]);
+    const days = [];
+    for (let d = 1; d <= last; d++) {
+      const day = `${month}-${String(d).padStart(2, '0')}`;
+      const dayBookings = bookings.filter((b) => bookingDay(b) === day && b.status !== 'cancelled');
+      const dayExpenses = expenses.filter((e) => e.day === day);
+      const closing = closings.find((c) => c.day === day);
+      if (!dayBookings.length && !dayExpenses.length && !closing) continue;
+      // اليوم المتقفل بيتحسب بسعر التحويل اللي اتقفل بيه
+      const rate = (closing && closing.rate) || settings.rate;
+      days.push({ date: day, ...dayTotals(dayBookings, dayExpenses, rate), closed: !!closing });
+    }
+    const sum = (k) => round2(days.reduce((s, d) => s + d[k], 0));
+    const net = days.some((d) => d.net == null) ? null : sum('net');
+    res.json({ month, days, totals: { income: sum('income'), expenses: sum('expenses'), net, bookingsCount: sum('bookingsCount') }, ...settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const EXPENSE_CATEGORIES = ['fuel', 'boat', 'food', 'salaries', 'commission', 'equipment', 'rent', 'other'];
+
+router.post('/admin/expenses', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const day = String(req.body.date || '');
+    const category = EXPENSE_CATEGORIES.includes(req.body.category) ? req.body.category : null;
+    const description = cleanText(req.body.description || '', 200);
+    const amount = parseAmount(req.body.amount);
+    if (!DAY_RE.test(day) || !category || description === null || !amount) return res.status(400).json({ error: 'invalid_input' });
+    if (await store.getClosing(day)) return res.status(409).json({ error: 'day_closed' });
+    const expense = await store.addExpense({ id: crypto.randomUUID(), day, category, description, amount });
+    res.status(201).json({ expense });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/expenses/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'invalid_input' });
+    const expense = await store.getExpense(req.params.id);
+    if (!expense) return res.status(404).json({ error: 'not_found' });
+    if (await store.getClosing(expense.day)) return res.status(409).json({ error: 'day_closed' });
+    await store.deleteExpense(req.params.id);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// تقفيل اليوم: بيحفظ أرقام اليوم زي ما هي، وبعدها مفيش تعديل على مصاريفه أو أسعار حجوزاته غير لما يتفتح تاني
+router.post('/admin/finance/close', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const day = String(req.body.date || '');
+    const notes = cleanText(req.body.notes || '', 1000);
+    if (!DAY_RE.test(day) || notes === null) return res.status(400).json({ error: 'invalid_input' });
+    if (await store.getClosing(day)) return res.status(409).json({ error: 'day_closed' });
+    const [bookings, expenses, { rate }] = await Promise.all([store.getBookingsByDayPrefix(day), store.getExpenses(day, day), moneySettings()]);
+    if (!rate) return res.status(409).json({ error: 'rate_missing' });
+    const totals = dayTotals(bookings.filter((b) => b.status !== 'cancelled'), expenses, rate);
+    const ok = await store.addClosing({ day, ...totals, notes, closedBy: req.user.email });
+    if (!ok) return res.status(409).json({ error: 'day_closed' });
+    res.status(201).json({ closing: await store.getClosing(day) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/finance/close/:date', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!DAY_RE.test(req.params.date)) return res.status(400).json({ error: 'invalid_input' });
+    if (!(await store.deleteClosing(req.params.date))) return res.status(404).json({ error: 'not_found' });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- Reviews (تقييمات الزباين) ---------- */
+// islands/diving/desert: رحلات قديمة، لسه مقبولة عشان التقييمات القديمة
+const REVIEW_TRIPS = ['orangebay', 'hulahula', 'speedboat', 'transfer', 'islands', 'diving', 'desert'];
+const REVIEW_SOURCES = ['Website', 'Tripadvisor', 'Google', 'Facebook', 'Booking.com'];
+const REVIEW_STATUSES = ['pending', 'approved', 'hidden'];
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+// اللي بيظهر للزوار - من غير أي بيانات داخلية
+function publicReview(r) {
+  return {
+    id: r.id, name: r.name, country: r.country, rating: r.rating, trip: r.trip, text: r.text,
+    source: r.source, sourceUrl: r.sourceUrl, dateLabel: r.dateLabel, reply: r.reply, createdAt: r.createdAt,
+  };
+}
+
+// بيرجّع { review } أو { error } - مشترك بين فورم الزباين وإضافة الأدمن
+function parseReview(body, { admin }) {
+  const name = cleanText(body.name, 60);
+  const country = cleanText(body.country || '', 60);
+  const text = cleanText(body.text, 600);
+  const rating = Number(body.rating);
+  const trip = typeof body.trip === 'string' ? body.trip : '';
+  if (!name || country === null || !text || text.length < 20 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !REVIEW_TRIPS.includes(trip)) {
+    return { error: 'invalid_input' };
+  }
+  const review = { id: crypto.randomUUID(), name, country, rating, trip, text, source: 'Website', status: 'pending' };
+  if (admin) {
+    const source = REVIEW_SOURCES.includes(body.source) ? body.source : 'Website';
+    const sourceUrl = cleanText(body.sourceUrl || '', 300);
+    const dateLabel = cleanText(body.dateLabel || '', 20);
+    const reply = cleanText(body.reply || '', 600);
+    if (sourceUrl === null || (sourceUrl && !/^https:\/\/\S+$/.test(sourceUrl)) || dateLabel === null || reply === null) {
+      return { error: 'invalid_input' };
+    }
+    Object.assign(review, { source, sourceUrl, dateLabel, reply, status: 'approved' });
+  }
+  return { review };
+}
+
+router.get('/reviews', async (req, res, next) => {
+  try {
+    const reviews = await store.getApprovedReviews(200);
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ reviews: reviews.map(publicReview) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/reviews', rateLimit(10, 10 * 60 * 1000), async (req, res, next) => {
+  try {
+    // خانة مخفية في الفورم - البوتات بس اللي بتملاها
+    if (req.body.website) return res.status(201).json({ ok: true });
+    const { review, error } = parseReview(req.body, { admin: false });
+    if (error) return res.status(400).json({ error });
+    await store.addReview(review);
+    if (OWNER_EMAIL) {
+      try {
+        await sendMail({
+          to: OWNER_EMAIL,
+          subject: `⭐ تقييم جديد (${review.rating}/5) مستني موافقتك`,
+          text: `${review.name}${review.country ? ` - ${review.country}` : ''}\n${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}\n\n${review.text}\n\nوافق عليه أو اخفيه من صفحة الأدمن > التقييمات.`,
+        });
+      } catch (err) {
+        console.error('فشل إشعار التقييم الجديد:', err.message);
+      }
+    }
     res.status(201).json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/reviews', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    res.json({ reviews: await store.getAllReviews(1000) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/reviews', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const { review, error } = parseReview(req.body, { admin: true });
+    if (error) return res.status(400).json({ error });
+    res.status(201).json({ review: await store.addReview(review) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/admin/reviews/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const patch = {};
+    if (req.body.status !== undefined) {
+      if (!REVIEW_STATUSES.includes(req.body.status)) return res.status(400).json({ error: 'invalid_input' });
+      patch.status = req.body.status;
+    }
+    if (req.body.reply !== undefined) {
+      const reply = cleanText(req.body.reply, 600);
+      if (reply === null) return res.status(400).json({ error: 'invalid_input' });
+      patch.reply = reply;
+    }
+    if (!UUID_RE.test(req.params.id) || !Object.keys(patch).length) return res.status(400).json({ error: 'invalid_input' });
+    const review = await store.updateReview(req.params.id, patch);
+    if (!review) return res.status(404).json({ error: 'not_found' });
+    res.json({ review });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/reviews/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'invalid_input' });
+    if (!(await store.deleteReview(req.params.id))) return res.status(404).json({ error: 'not_found' });
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

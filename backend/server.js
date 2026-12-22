@@ -39,6 +39,11 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
+// إشعار الحجوزات الجديدة بيتبعت لصاحب الشركة على واتساب كمان لو البوت متصل (auth.js بيستخدمه)
+if (OWNER_NUMBER) {
+  app.set('notifyOwnerWhatsApp', (text) => (state.ready ? sendMessage(OWNER_NUMBER, text) : null));
+}
+
 app.use(errorHandler);
 
 const whatsappEnabled = Boolean(process.env.WWEBJS_AUTH_PATH) || process.env.ENABLE_WHATSAPP === 'true';
