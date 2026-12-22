@@ -1,7 +1,23 @@
 {
   "framework": null,
   "outputDirectory": ".",
+  "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://aqua-trip-api.vercel.app/api/:path*" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://aqua-trip-api.vercel.app/api/:path*"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/destination",
+      "destination": "/packages",
+      "permanent": false
+    },
+    {
+      "source": "/guides",
+      "destination": "/about",
+      "permanent": false
+    }
   ]
 }

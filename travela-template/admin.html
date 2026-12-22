@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الإدارة | Aqua Trip</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css">
+<style>
+:root{
+  --bg:#F3F7F7; --surface:#fff; --line:#E1EAEA; --ink:#15282B; --muted:#5A6D70;
+  --brand:#0C3A42; --brand-2:#1A9AA0; --brand-soft:#E3F4F4; --focus:#F5C451;
+  --pending-bg:#FFF3D6; --pending-fg:#7A4F00;
+  --confirmed-bg:#DDF5E6; --confirmed-fg:#11603A;
+  --completed-bg:#E3ECF7; --completed-fg:#264A75;
+  --cancelled-bg:#FBE3E1; --cancelled-fg:#96271D;
+  --wa:#128C7E;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff}
+.bar-in{max-width:1400px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.bar img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+.bar h1{margin:0;font-size:18px;font-weight:700;flex:1}
+.bar h1 small{display:block;font-size:12.5px;font-weight:400;color:#A9D1CD}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600;text-decoration:none;transition:background .15s,box-shadow .15s}
+.btn i{font-size:18px}
+.btn-bar{background:rgba(255,255,255,.12);color:#fff}
+.btn-bar:hover{background:rgba(255,255,255,.22)}
+.btn-primary{background:var(--brand-2);color:#fff}
+.btn-primary:hover{background:var(--brand)}
+.btn-ghost{background:var(--surface);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-ghost:hover{box-shadow:inset 0 0 0 1.5px var(--brand-2)}
+.btn[disabled]{opacity:.5;cursor:progress}
+.who{font-size:13px;color:#CFE6E3;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+main{max-width:1400px;margin:0 auto;padding:20px}
+
+/* ---------- login ---------- */
+.login{max-width:420px;margin:8vh auto;background:var(--surface);border-radius:20px;padding:32px;box-shadow:0 20px 50px -24px rgba(12,58,66,.35)}
+.login h2{margin:0 0 6px;font-size:22px;color:var(--brand)}
+.login p{margin:0 0 20px;color:var(--muted)}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:6px;color:var(--brand)}
+.input{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+.input:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px var(--brand-soft)}
+.code-input{letter-spacing:.4em;text-align:center;font-size:22px;direction:ltr}
+.msg{min-height:22px;font-size:14px;color:var(--cancelled-fg);margin:4px 0 10px}
+.msg.ok{color:var(--confirmed-fg)}
+.login .btn{width:100%;min-height:48px}
+.link-btn{background:none;border:0;color:var(--brand-2);cursor:pointer;padding:8px 0;font-weight:600}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;border:0;text-align:start;cursor:pointer;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s}
+.stat:hover{box-shadow:inset 0 0 0 1.5px var(--line)}
+.stat[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--brand-2)}
+.stat-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;flex:none}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* ---------- filters ---------- */
+.filters{background:var(--surface);border-radius:16px;padding:14px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px}
+.filters label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.filters .input{min-height:42px;padding:8px 10px}
+.search{position:relative}
+.search i{position:absolute;inset-inline-start:10px;bottom:11px;color:var(--muted);font-size:18px;pointer-events:none}
+.search .input{padding-inline-start:36px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--surface);color:var(--brand);cursor:pointer;font-weight:500;box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip:hover{box-shadow:inset 0 0 0 1.5px var(--brand-2)}
+.chip[aria-pressed="true"]{background:var(--brand);color:#fff;box-shadow:none}
+.quick .summary{margin-inline-start:auto;font-size:13.5px;color:var(--muted)}
+
+/* ---------- table ---------- */
+.table-wrap{background:var(--surface);border-radius:16px;overflow:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;min-width:1100px}
+th,td{padding:12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:#F8FBFB;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;z-index:1}
+th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+th button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+tbody tr:hover{background:#FAFCFC}
+tbody tr.is-past td{color:#7F9092}
+td .main{font-weight:600;color:var(--ink)}
+td:first-child .main{white-space:nowrap}
+td .sub{font-size:13px;color:var(--muted)}
+.ref{font-weight:700;color:var(--brand);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.trip{display:inline-block;background:var(--brand-soft);color:var(--brand);font-weight:600;font-size:13px;padding:3px 10px;border-radius:999px}
+.when-today,td .main.when-today{color:#B45309;font-weight:700}
+.contact a{display:inline-flex;align-items:center;gap:4px;color:var(--wa);font-weight:600;text-decoration:none;direction:ltr;white-space:nowrap}
+.contact a:hover{text-decoration:underline}
+.contact .mail{color:var(--muted);font-weight:400;font-size:13px}
+.group-line{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12.5px;background:#F1F5F5;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.note{max-width:220px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+
+.status{appearance:none;-webkit-appearance:none;min-height:36px;padding:0 30px 0 12px;border-radius:999px;border:0;font-weight:600;font-size:13px;cursor:pointer;background-repeat:no-repeat;background-position:left 10px center;background-size:12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23333' stroke-width='1.6'/%3E%3C/svg%3E")}
+[dir="rtl"] .status{padding:0 12px 0 30px}
+.status.s-pending{background-color:var(--pending-bg);color:var(--pending-fg)}
+.status.s-confirmed{background-color:var(--confirmed-bg);color:var(--confirmed-fg)}
+.status.s-completed{background-color:var(--completed-bg);color:var(--completed-fg)}
+.status.s-cancelled{background-color:var(--cancelled-bg);color:var(--cancelled-fg)}
+.status:disabled{opacity:.6;cursor:progress}
+
+.cards{display:none}
+.state{background:var(--surface);border-radius:16px;padding:48px 20px;text-align:center;color:var(--muted)}
+.state i{font-size:40px;color:var(--brand-2);display:block;margin-bottom:8px}
+.state .btn{margin-top:14px}
+.skeleton{height:56px;border-radius:12px;margin-bottom:8px;background:linear-gradient(90deg,#EDF3F3 0%,#F7FAFA 50%,#EDF3F3 100%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+.toast{position:fixed;bottom:20px;inset-inline-start:50%;transform:translateX(50%);background:var(--brand);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);z-index:50;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+.toast.err{background:var(--cancelled-fg)}
+
+/* ---------- tabs + reviews ---------- */
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1.5px solid var(--line)}
+.tab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tab i{font-size:18px}
+.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand-2)}
+.tab-badge{background:var(--pending-bg);color:var(--pending-fg);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px;min-width:20px;text-align:center}
+.rv-add{background:var(--surface);border-radius:16px;padding:20px;margin-bottom:14px}
+.rv-add h2{margin:0 0 4px;font-size:18px;color:var(--brand)}
+.rv-add .sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+.rv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.rv-wide{grid-column:1/-1}
+.rv-grid textarea{resize:vertical;font:inherit}
+.rv-actions{display:flex;gap:8px}
+.rv-list{display:grid;gap:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rv{background:var(--surface);border-radius:16px;padding:16px 18px}
+.rv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.rv-top h3{margin:0;font-size:16px}
+.rv-top .sub{font-size:13px;color:var(--muted)}
+.rv-stars{color:#E5A800;letter-spacing:1px;direction:ltr;unicode-bidi:isolate}
+.rv-text{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rv-state{font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px}
+.rv-state.pending{background:var(--pending-bg);color:var(--pending-fg)}
+.rv-state.approved{background:var(--confirmed-bg);color:var(--confirmed-fg)}
+.rv-state.hidden{background:#EEF2F2;color:var(--muted)}
+.rv-reply{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.rv-reply textarea{flex:1;min-height:44px;font:inherit;resize:vertical}
+.rv-btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn-ok{background:var(--confirmed-bg);color:var(--confirmed-fg)}
+.btn-ok:hover{box-shadow:inset 0 0 0 1.5px var(--confirmed-fg)}
+.btn-danger{background:var(--cancelled-bg);color:var(--cancelled-fg)}
+.btn-danger:hover{box-shadow:inset 0 0 0 1.5px var(--cancelled-fg)}
+@media (max-width:760px){.rv-grid{grid-template-columns:1fr}}
+
+/* ---------- login extras ---------- */
+.pass-wrap{position:relative}
+.pass-wrap .input{padding-inline-end:48px}
+.pass-eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--muted);font-size:19px;border-radius:10px}
+.pass-eye:hover{color:var(--brand)}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap}
+
+/* ---------- banners ---------- */
+.setup-banner{display:flex;align-items:center;gap:14px;background:var(--pending-bg);color:var(--pending-fg);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.setup-banner>i{font-size:24px}
+.setup-banner div{flex:1}
+.setup-banner strong{display:block;color:var(--ink)}
+.setup-banner span{font-size:14px}
+
+/* ---------- finance ---------- */
+.fin-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.fin-bar .input{width:auto;min-height:42px}
+.icon-btn{width:42px;padding:0}
+.icon-btn i{font-size:22px}
+.fin-dayname{margin-inline-start:6px;color:var(--brand)}
+.fin-rate{margin-inline-start:auto;font-size:13.5px;color:var(--muted)}
+.rate-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 10px}
+.rate-row .btn{min-height:46px}
+.rate-box{flex:1 1 260px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:#F8FBFB;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rate-box strong{font-size:20px;color:var(--ink)}
+.rate-box span{font-size:13px;color:var(--muted)}
+.fin-warn{background:var(--pending-bg);color:var(--pending-fg);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.fin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fin-card{background:var(--surface);border-radius:16px;padding:18px;margin-bottom:12px}
+.fin-grid .fin-card{margin:0}
+.fin-card h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:17px;color:var(--brand)}
+.fin-card h3 i{color:var(--brand-2)}
+.fin-card .sub{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+.fin-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.fin-row:first-child{border-top:0}
+.fin-row .grow{flex:1;min-width:0}
+.fin-row .main{font-weight:600}
+.fin-row .sub2{font-size:13px;color:var(--muted)}
+.fin-row.is-muted{opacity:.6}
+.amount-edit{display:flex;gap:6px;align-items:center}
+.amount-edit .input{width:120px;min-height:40px;padding:6px 10px}
+.amount{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.amount.minus{color:var(--cancelled-fg)}
+.amount.plus{color:var(--confirmed-fg)}
+.exp-form{display:grid;grid-template-columns:1fr 1.4fr .9fr auto;gap:8px;align-items:end}
+.exp-form .field{margin:0}
+.exp-form .btn{min-height:46px}
+.del-btn{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--cancelled-fg);cursor:pointer;font-size:18px}
+.del-btn:hover{background:var(--cancelled-bg)}
+.del-btn:disabled{opacity:.3;cursor:not-allowed}
+.fin-close textarea{width:100%;font:inherit;resize:vertical;min-height:60px;margin-bottom:10px}
+.closed-box{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--confirmed-bg);color:var(--confirmed-fg);border-radius:12px;padding:12px 14px}
+.closed-box div{flex:1;min-width:200px}
+.fin-month-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.fin-month-head .input{width:auto;min-height:40px}
+.month-table{width:100%;min-width:0;border-collapse:collapse}
+.month-table th,.month-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start}
+.month-table th{position:static;font-size:12.5px}
+.month-table tfoot td{font-weight:700;border-bottom:0;background:#F8FBFB}
+.month-table button{all:unset;cursor:pointer;color:var(--brand-2);font-weight:600}
+.month-table button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.empty-note{color:var(--muted);font-size:14px;padding:8px 0}
+
+/* ---------- settings ---------- */
+.set-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:end}
+.set-form .msg,.set-form>.btn{grid-column:1/-1;justify-self:start}
+.set-form>.btn{min-width:140px}
+.price-table{width:100%;min-width:0;border-collapse:collapse;margin-bottom:12px}
+.price-table th,.price-table td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
+.price-table th{position:static;font-size:12.5px}
+.price-table .input{min-height:40px;padding:6px 10px;max-width:160px}
+.price-add{grid-template-columns:2fr auto}
+.price-add>.btn{grid-column:auto;min-height:46px}
+
+@media (max-width:860px){
+  .fin-grid{grid-template-columns:1fr}
+  .exp-form{grid-template-columns:1fr 1fr}
+  .exp-form .btn{grid-column:1/-1}
+  .set-form{grid-template-columns:1fr}
+  .price-add{grid-template-columns:1fr}
+  .setup-banner{flex-wrap:wrap}
+}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .filters{grid-template-columns:1fr 1fr 1fr}
+  .filters .search{grid-column:1/-1}
+}
+@media (max-width:860px){
+  .table-wrap{display:none}
+  .cards{display:grid;gap:12px}
+  .card{background:var(--surface);border-radius:16px;padding:16px}
+  .card.is-past{opacity:.75}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .card h3{margin:0;font-size:16px}
+  .card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 12px;font-size:14px}
+  .card dt{color:var(--muted)}
+  .card dd{margin:0;overflow-wrap:anywhere}
+  .card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .card-actions .status{flex:1;min-height:44px}
+  .card-actions .btn{min-height:44px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  main{padding:14px}
+  .bar-in{padding:10px 14px;gap:8px}
+  .bar .btn-label,.who{display:none}
+  .filters{grid-template-columns:1fr 1fr}
+  .login{margin:6vh 0;padding:24px}
+  .quick .summary{width:100%;margin:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <img src="img/logo.png" alt="" width="40" height="40">
+    <h1>لوحة الإدارة<small>Aqua Trip Hurghada</small></h1>
+    <span class="who" id="who" hidden></span>
+    <button class="btn btn-bar" id="refreshBtn" type="button" aria-label="تحديث" hidden><i class="ri-refresh-line" aria-hidden="true"></i><span class="btn-label">تحديث</span></button>
+    <button class="btn btn-bar" id="csvBtn" type="button" aria-label="تنزيل Excel" hidden><i class="ri-download-2-line" aria-hidden="true"></i><span class="btn-label">Excel</span></button>
+    <button class="btn btn-bar" id="logoutBtn" type="button" aria-label="خروج" hidden><i class="ri-logout-box-r-line" aria-hidden="true"></i><span class="btn-label">خروج</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- login -->
+  <section class="login" id="loginView" hidden aria-labelledby="loginTitle">
+    <h2 id="loginTitle">دخول الأدمن</h2>
+    <p id="loginSub">ادخل باسم المستخدم والباسورد.</p>
+    <form id="passForm" novalidate>
+      <div class="field">
+        <label for="loginUser">اسم المستخدم</label>
+        <input class="input" id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">الباسورد</label>
+        <div class="pass-wrap">
+          <input class="input" id="loginPass" type="password" autocomplete="current-password" dir="ltr" required>
+          <button class="pass-eye" type="button" data-eye="loginPass" aria-label="إظهار الباسورد" aria-pressed="false"><i class="ri-eye-line" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="msg" id="passMsg" role="alert"></div>
+      <button class="btn btn-primary" type="submit">دخول</button>
+      <button class="link-btn" type="button" id="useEmailLogin">أول مرة أو نسيت الباسورد؟ ادخل بكود الإيميل</button>
+    </form>
+    <form id="emailForm" novalidate hidden>
+      <div class="field">
+        <label for="loginEmail">الإيميل</label>
+        <input class="input" id="loginEmail" type="email" autocomplete="email" dir="ltr" required>
+      </div>
+      <div class="msg" id="emailMsg" role="alert"></div>
+      <button class="btn btn-primary" type="submit">ابعت الكود</button>
+      <button class="link-btn" type="button" data-back-pass>ارجع للدخول بالباسورد</button>
+    </form>
+    <form id="codeForm" novalidate hidden>
+      <div class="field">
+        <label for="loginCode">الكود (6 أرقام)</label>
+        <input class="input code-input" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      </div>
+      <div class="msg" id="codeMsg" role="alert"></div>
+      <button class="btn btn-primary" type="submit">دخول</button>
+      <button class="link-btn" type="button" id="backToEmail">استخدم إيميل تاني</button>
+    </form>
+  </section>
+
+  <!-- not admin -->
+  <section class="state" id="deniedView" hidden>
+    <i class="ri-lock-2-line" aria-hidden="true"></i>
+    <strong>الإيميل ده مش مسموح له يدخل صفحة الأدمن.</strong>
+    <div id="deniedEmail" class="num"></div>
+    <button class="btn btn-ghost" type="button" id="deniedLogout">دخول بإيميل تاني</button>
+  </section>
+
+  <!-- dashboard -->
+  <section id="dashView" hidden aria-label="لوحة الإدارة">
+    <div class="tabs" role="tablist" aria-label="الأقسام">
+      <button class="tab" type="button" role="tab" id="tabBookings" aria-selected="true" aria-controls="bookingsPane"><i class="ri-calendar-check-line" aria-hidden="true"></i>الحجوزات</button>
+      <button class="tab" type="button" role="tab" id="tabFinance" aria-selected="false" aria-controls="financePane"><i class="ri-money-dollar-circle-line" aria-hidden="true"></i>الحسابات</button>
+      <button class="tab" type="button" role="tab" id="tabReviews" aria-selected="false" aria-controls="reviewsPane"><i class="ri-star-smile-line" aria-hidden="true"></i>التقييمات<span class="tab-badge num" id="pendingReviews" hidden>0</span></button>
+      <button class="tab" type="button" role="tab" id="tabSettings" aria-selected="false" aria-controls="settingsPane"><i class="ri-settings-3-line" aria-hidden="true"></i>الإعدادات</button>
+    </div>
+
+    <div class="setup-banner" id="setupBanner" hidden>
+      <i class="ri-key-2-line" aria-hidden="true"></i>
+      <div><strong>اعمل اسم مستخدم وباسورد</strong><span>عشان تدخل بيهم المرات الجاية من غير كود الإيميل.</span></div>
+      <button class="btn btn-primary" type="button" id="setupNow">اعمله دلوقتي</button>
+    </div>
+    <div class="setup-banner" id="pricesBanner" hidden>
+      <i class="ri-price-tag-3-line" aria-hidden="true"></i>
+      <div><strong>حدد أسعار الرحلات</strong><span>عشان سعر كل حجز يتحسب لوحده ويدخل في حسابات اليوم.</span></div>
+      <button class="btn btn-primary" type="button" id="pricesNow">حدد الأسعار</button>
+    </div>
+
+    <div id="bookingsPane" role="tabpanel" aria-labelledby="tabBookings">
+    <div class="stats" id="stats">
+      <button class="stat" type="button" data-stat="pending" aria-pressed="false">
+        <span class="stat-ico" style="background:var(--pending-bg);color:var(--pending-fg)"><i class="ri-time-line" aria-hidden="true"></i></span>
+        <span><b class="num" id="stPending">0</b><span>في انتظار التأكيد</span></span>
+      </button>
+      <button class="stat" type="button" data-stat="today" aria-pressed="false">
+        <span class="stat-ico" style="background:var(--brand-soft);color:var(--brand)"><i class="ri-sun-line" aria-hidden="true"></i></span>
+        <span><b class="num" id="stToday">0</b><span>رحلات النهارده</span></span>
+      </button>
+      <button class="stat" type="button" data-stat="upcoming" aria-pressed="false">
+        <span class="stat-ico" style="background:var(--confirmed-bg);color:var(--confirmed-fg)"><i class="ri-calendar-check-line" aria-hidden="true"></i></span>
+        <span><b class="num" id="stUpcoming">0</b><span>مؤكدة جاية</span></span>
+      </button>
+      <button class="stat" type="button" data-stat="all" aria-pressed="false">
+        <span class="stat-ico" style="background:#F1F5F5;color:var(--muted)"><i class="ri-group-line" aria-hidden="true"></i></span>
+        <span><b class="num" id="stPeople">0</b><span>أفراد في النتايج</span></span>
+      </button>
+    </div>
+
+    <div class="filters" role="search">
+      <div class="search">
+        <label for="fSearch">بحث</label>
+        <i class="ri-search-line" aria-hidden="true"></i>
+        <input class="input" id="fSearch" type="search" placeholder="اسم، موبايل، إيميل، رقم حجز، فندق...">
+      </div>
+      <div>
+        <label for="fTrip">الرحلة</label>
+        <select class="input" id="fTrip"><option value="">كل الرحلات</option></select>
+      </div>
+      <div>
+        <label for="fStatus">الحالة</label>
+        <select class="input" id="fStatus">
+          <option value="">كل الحالات</option>
+          <option value="pending">في انتظار التأكيد</option>
+          <option value="confirmed">مؤكد</option>
+          <option value="completed">اتنفذ</option>
+          <option value="cancelled">ملغي</option>
+        </select>
+      </div>
+      <div>
+        <label for="fFrom">من تاريخ</label>
+        <input class="input num" id="fFrom" type="date">
+      </div>
+      <div>
+        <label for="fTo">لحد تاريخ</label>
+        <input class="input num" id="fTo" type="date">
+      </div>
+      <button class="btn btn-ghost" type="button" id="clearBtn"><i class="ri-close-circle-line" aria-hidden="true"></i>مسح</button>
+    </div>
+
+    <div class="quick" role="group" aria-label="فترات سريعة">
+      <button class="chip" type="button" data-range="today" aria-pressed="false">النهارده</button>
+      <button class="chip" type="button" data-range="tomorrow" aria-pressed="false">بكرة</button>
+      <button class="chip" type="button" data-range="week" aria-pressed="false">الـ 7 أيام الجاية</button>
+      <button class="chip" type="button" data-range="upcoming" aria-pressed="false">كل الجاي</button>
+      <button class="chip" type="button" data-range="all" aria-pressed="true">الكل</button>
+      <span class="summary" id="summary" aria-live="polite"></span>
+    </div>
+
+    <div id="loading"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="state" id="emptyView" hidden><i class="ri-inbox-line" aria-hidden="true"></i><strong id="emptyText">مفيش حجوزات</strong></div>
+    <div class="state" id="errorView" hidden><i class="ri-wifi-off-line" aria-hidden="true"></i><strong>مقدرناش نجيب الحجوزات.</strong><div id="errorText"></div><button class="btn btn-ghost" type="button" id="retryBtn">حاول تاني</button></div>
+
+    <div class="table-wrap" id="tableWrap" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><button type="button" data-sort="dateTime">ميعاد الرحلة <i class="ri-arrow-up-down-line" aria-hidden="true"></i></button></th>
+            <th scope="col">الرحلة</th>
+            <th scope="col"><button type="button" data-sort="name">العميل <i class="ri-arrow-up-down-line" aria-hidden="true"></i></button></th>
+            <th scope="col">التواصل</th>
+            <th scope="col">الأفراد</th>
+            <th scope="col">الفندق</th>
+            <th scope="col">ملاحظات</th>
+            <th scope="col"><button type="button" data-sort="createdAt">رقم الحجز <i class="ri-arrow-up-down-line" aria-hidden="true"></i></button></th>
+            <th scope="col">السعر</th>
+            <th scope="col">الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="cards" id="cards"></div>
+    </div>
+
+    <!-- reviews -->
+    <div id="reviewsPane" role="tabpanel" aria-labelledby="tabReviews" hidden>
+      <div class="quick">
+        <div role="group" aria-label="حالة التقييم" class="quick" style="margin:0">
+          <button class="chip" type="button" data-rv="pending" aria-pressed="true">مستنية موافقتك</button>
+          <button class="chip" type="button" data-rv="approved" aria-pressed="false">منشورة</button>
+          <button class="chip" type="button" data-rv="hidden" aria-pressed="false">مخفية</button>
+          <button class="chip" type="button" data-rv="" aria-pressed="false">الكل</button>
+        </div>
+        <button class="btn btn-primary" type="button" id="addReviewBtn" style="margin-inline-start:auto"><i class="ri-add-line" aria-hidden="true"></i>إضافة تقييم</button>
+      </div>
+
+      <form class="rv-add" id="rvForm" hidden novalidate>
+        <h2>إضافة تقييم حقيقي</h2>
+        <p class="sub">للتقييمات اللي عندك على Tripadvisor أو Google أو غيرهم. بتتنشر على الموقع على طول.</p>
+        <div class="rv-grid">
+          <div class="field"><label for="rvName">اسم العميل</label><input class="input" id="rvName" maxlength="60" dir="auto" required></div>
+          <div class="field"><label for="rvCountry">البلد (اختياري)</label><input class="input" id="rvCountry" maxlength="60" dir="auto" placeholder="Germany"></div>
+          <div class="field"><label for="rvRating">التقييم</label>
+            <select class="input" id="rvRating"><option value="5">5 نجوم</option><option value="4">4 نجوم</option><option value="3">3 نجوم</option><option value="2">2 نجوم</option><option value="1">نجمة واحدة</option></select></div>
+          <div class="field"><label for="rvTrip">الرحلة</label>
+            <select class="input" id="rvTrip"><option value="orangebay">Orange Bay</option><option value="hulahula">Hula Hula Beach Island</option><option value="speedboat">Speedboat trip</option><option value="transfer">Hotel transfer</option></select></div>
+          <div class="field"><label for="rvSource">المصدر</label>
+            <select class="input" id="rvSource"><option>Tripadvisor</option><option>Google</option><option>Facebook</option><option>Booking.com</option><option>Website</option></select></div>
+          <div class="field"><label for="rvDate">التاريخ (اختياري)</label><input class="input" id="rvDate" maxlength="20" dir="ltr" placeholder="Sep 2026"></div>
+          <div class="field rv-wide"><label for="rvUrl">لينك التقييم الأصلي (اختياري)</label><input class="input" id="rvUrl" type="url" maxlength="300" dir="ltr" placeholder="https://www.tripadvisor.com/..."></div>
+          <div class="field rv-wide"><label for="rvText">نص التقييم (زي ما هو، 20 حرف على الأقل)</label><textarea class="input" id="rvText" maxlength="600" rows="4" dir="auto" required></textarea></div>
+          <div class="field rv-wide"><label for="rvReply">ردك (اختياري)</label><textarea class="input" id="rvReply" maxlength="600" rows="2" dir="auto"></textarea></div>
+        </div>
+        <div class="msg" id="rvMsg" role="alert"></div>
+        <div class="rv-actions">
+          <button class="btn btn-primary" type="submit">انشر التقييم</button>
+          <button class="btn btn-ghost" type="button" id="rvCancel">إلغاء</button>
+        </div>
+      </form>
+
+      <div class="rv-list" id="rvList" aria-live="polite"></div>
+    </div>
+
+    <!-- finance -->
+    <div id="financePane" role="tabpanel" aria-labelledby="tabFinance" hidden>
+      <div class="fin-bar">
+        <button class="btn btn-ghost icon-btn" type="button" id="finPrev" aria-label="اليوم اللي قبله"><i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
+        <label class="sr" for="finDate">اليوم</label>
+        <input class="input num" type="date" id="finDate">
+        <button class="btn btn-ghost icon-btn" type="button" id="finNext" aria-label="اليوم اللي بعده"><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button>
+        <button class="btn btn-ghost" type="button" id="finToday">النهارده</button>
+        <strong id="finDayName" class="fin-dayname"></strong>
+        <span id="finRate" class="fin-rate num" title="سعر اليورو بالجنيه - بيتحدّث لوحده"></span>
+      </div>
+
+      <div class="stats">
+        <div class="stat" aria-live="polite">
+          <span class="stat-ico" style="background:var(--confirmed-bg);color:var(--confirmed-fg)"><i class="ri-arrow-down-circle-line" aria-hidden="true"></i></span>
+          <span><b class="num" id="fnIncome">0</b><span id="fnIncomeLbl">الدخل</span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" style="background:var(--cancelled-bg);color:var(--cancelled-fg)"><i class="ri-arrow-up-circle-line" aria-hidden="true"></i></span>
+          <span><b class="num" id="fnExpenses">0</b><span>المصاريف</span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" style="background:var(--brand-soft);color:var(--brand)"><i class="ri-funds-line" aria-hidden="true"></i></span>
+          <span><b class="num" id="fnNet">0</b><span>صافي الربح</span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" style="background:var(--pending-bg);color:var(--pending-fg)"><i class="ri-time-line" aria-hidden="true"></i></span>
+          <span><b class="num" id="fnExpected">0</b><span>متوقع (حجوزات لسه مستنية تأكيد)</span></span>
+        </div>
+      </div>
+      <div class="fin-warn" id="finWarn" role="status" hidden></div>
+
+      <div class="fin-grid">
+        <section class="fin-card" aria-labelledby="finIncomeTitle">
+          <h3 id="finIncomeTitle"><i class="ri-calendar-check-line" aria-hidden="true"></i>حجوزات اليوم</h3>
+          <p class="sub">المؤكدة واللي اتنفذت بتتحسب في الدخل. تقدر تعدّل السعر لو في خصم.</p>
+          <div id="finBookings"></div>
+        </section>
+
+        <section class="fin-card" aria-labelledby="finExpTitle">
+          <h3 id="finExpTitle"><i class="ri-wallet-3-line" aria-hidden="true"></i>مصاريف اليوم</h3>
+          <form class="exp-form" id="expForm" novalidate>
+            <div class="field"><label for="expCat">النوع</label>
+              <select class="input" id="expCat">
+                <option value="fuel">بنزين / سولار</option>
+                <option value="boat">إيجار مركب</option>
+                <option value="food">أكل وشرب</option>
+                <option value="salaries">مرتبات ويوميات</option>
+                <option value="commission">عمولات</option>
+                <option value="equipment">معدات وصيانة</option>
+                <option value="rent">إيجار</option>
+                <option value="other">أخرى</option>
+              </select></div>
+            <div class="field"><label for="expDesc">تفاصيل (اختياري)</label><input class="input" id="expDesc" maxlength="200" dir="auto"></div>
+            <div class="field"><label for="expAmount" id="expAmountLbl">المبلغ (ج.م)</label><input class="input num" id="expAmount" type="number" min="0" step="0.01" inputmode="decimal"></div>
+            <button class="btn btn-primary" type="submit"><i class="ri-add-line" aria-hidden="true"></i>ضيف</button>
+          </form>
+          <div class="msg" id="expMsg" role="alert"></div>
+          <div id="finExpenses"></div>
+        </section>
+      </div>
+
+      <section class="fin-card fin-close" id="finClose" aria-labelledby="finCloseTitle">
+        <h3 id="finCloseTitle"><i class="ri-lock-line" aria-hidden="true"></i>تقفيل اليوم</h3>
+        <div id="finCloseBody"></div>
+      </section>
+
+      <section class="fin-card" aria-labelledby="finMonthTitle">
+        <div class="fin-month-head">
+          <h3 id="finMonthTitle"><i class="ri-bar-chart-box-line" aria-hidden="true"></i>ملخص الشهر</h3>
+          <label class="sr" for="finMonth">الشهر</label>
+          <input class="input num" type="month" id="finMonth">
+        </div>
+        <div id="finMonthBody"></div>
+      </section>
+    </div>
+
+    <!-- settings -->
+    <div id="settingsPane" role="tabpanel" aria-labelledby="tabSettings" hidden>
+      <section class="fin-card" id="accountCard" aria-labelledby="accTitle">
+        <h3 id="accTitle"><i class="ri-key-2-line" aria-hidden="true"></i>اسم المستخدم والباسورد</h3>
+        <p class="sub" id="accState"></p>
+        <form class="set-form" id="accForm" novalidate>
+          <div class="field"><label for="accUser">اسم المستخدم (حرفين أو أكتر، إنجليزي، من غير مسافات)</label>
+            <input class="input" id="accUser" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" maxlength="40"></div>
+          <div class="field"><label for="accPass">الباسورد الجديد (8 حروف على الأقل)</label>
+            <div class="pass-wrap"><input class="input" id="accPass" type="password" autocomplete="new-password" dir="ltr" maxlength="200">
+              <button class="pass-eye" type="button" data-eye="accPass" aria-label="إظهار الباسورد" aria-pressed="false"><i class="ri-eye-line" aria-hidden="true"></i></button></div></div>
+          <div class="field"><label for="accPass2">اكتب الباسورد تاني</label>
+            <input class="input" id="accPass2" type="password" autocomplete="new-password" dir="ltr" maxlength="200"></div>
+          <div class="msg" id="accMsg" role="alert"></div>
+          <button class="btn btn-primary" type="submit">احفظ</button>
+        </form>
+      </section>
+
+      <section class="fin-card" id="pricesCard" aria-labelledby="priceTitle">
+        <h3 id="priceTitle"><i class="ri-price-tag-3-line" aria-hidden="true"></i>أسعار الرحلات</h3>
+        <p class="sub">سعر الفرد. سعر الحجز = (البالغين × سعر البالغ) + (الأطفال × سعر الطفل). بيتطبق على الحجوزات الجديدة بس.</p>
+        <div id="pricesBody"></div>
+        <form class="set-form price-add" id="priceAddForm" novalidate>
+          <div class="field"><label for="newDest">رحلة جديدة</label><input class="input" id="newDest" maxlength="100" dir="auto" placeholder="اسم الرحلة زي ما هو في فورم الحجز"></div>
+          <button class="btn btn-ghost" type="submit"><i class="ri-add-line" aria-hidden="true"></i>ضيف الرحلة</button>
+        </form>
+      </section>
+
+      <section class="fin-card" aria-labelledby="curTitle">
+        <h3 id="curTitle"><i class="ri-exchange-dollar-line" aria-hidden="true"></i>العملة وسعر التحويل</h3>
+        <p class="sub">أسعار الرحلات والدخل باليورو (€)، والمصاريف بالجنيه (ج.م). الصافي بيتحسب بالجنيه: (الدخل × سعر اليورو) - المصاريف.</p>
+        <div class="rate-row">
+          <div class="rate-box" id="rateBox" aria-live="polite"></div>
+          <button class="btn btn-ghost" type="button" id="rateRefresh"><i class="ri-refresh-line" aria-hidden="true"></i>حدّث السعر دلوقتي</button>
+        </div>
+        <p class="sub">سعر اليورو بيتجاب لوحده من أسعار السوق وبيتحدّث كل كام ساعة. الأيام المتقفلة بتفضل بالسعر اللي اتقفلت بيه.</p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  var API = window.MH_API_BASE || (isLocal ? "http://localhost:4001" : "");
+  var TOKEN_KEY = "mhToken", USER_KEY = "mhUser";
+
+  var STATUS = { pending: "في انتظار التأكيد", confirmed: "مؤكد", completed: "اتنفذ", cancelled: "ملغي" };
+  var TRAVEL = { alone: "لوحده", couple: "زوجين", family: "عيلة", friends: "أصحاب / مجموعة" };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null, all = [], sort = { key: "dateTime", dir: 1 }, range = "all", statFilter = "", loginEmail = "";
+  try { token = localStorage.getItem(TOKEN_KEY); } catch (e) { /* private mode */ }
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+
+  async function api(path, method, body) {
+    var headers = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (token) headers.Authorization = "Bearer " + token;
+    try {
+      var res = await fetch(API + "/api" + path, { method: method || "GET", headers: headers, body: body ? JSON.stringify(body) : undefined });
+      var data = {};
+      try { data = await res.json(); } catch (e) { /* empty */ }
+      return { ok: res.ok, status: res.status, data: data };
+    } catch (e) {
+      return { ok: false, status: 0, data: { error: "network" } };
+    }
+  }
+
+  function setToken(t, user) {
+    token = t;
+    try {
+      if (t) { localStorage.setItem(TOKEN_KEY, t); if (user) localStorage.setItem(USER_KEY, JSON.stringify(user)); }
+      else { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); }
+    } catch (e) { /* ignore */ }
+  }
+
+  function show(view) {
+    ["loginView", "deniedView", "dashView"].forEach(function (v) { $(v).hidden = v !== view; });
+    var inDash = view === "dashView";
+    ["refreshBtn", "csvBtn"].forEach(function (b) { $(b).hidden = !inDash; });
+    $("logoutBtn").hidden = view === "loginView";
+    $("who").hidden = view === "loginView";
+  }
+
+  var toastTimer;
+  function toast(text, isErr) {
+    var t = $("toast");
+    t.textContent = text;
+    t.classList.toggle("err", !!isErr);
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3500);
+  }
+
+  function errText(code) {
+    return ({
+      invalid_email: "اكتب إيميل صحيح.",
+      cooldown: "استنى دقيقة قبل ما تطلب كود تاني.",
+      rate_limited: "استنى دقيقة وحاول تاني.",
+      too_many_requests: "طلبت أكواد كتير، استنى شوية.",
+      invalid_code: "الكود غلط أو خلص وقته.",
+      too_many_attempts: "محاولات كتير، اطلب كود جديد.",
+      mail_failed: "الإيميل ماتبعتش، اتأكد من إعدادات Gmail على السيرفر.",
+      network: "مش قادرين نوصل للسيرفر. اتأكد من النت وحاول تاني.",
+      invalid_input: "في بيانات ناقصة أو مش مظبوطة.",
+      not_found: "العنصر ده مش موجود، اعمل تحديث.",
+      bad_credentials: "اسم المستخدم أو الباسورد غلط.",
+      bad_username: "اسم المستخدم: من 2 لـ 40 حرف إنجليزي أو أرقام (ومسموح . _ -) من غير مسافات.",
+      weak_password: "الباسورد لازم يكون 8 حروف على الأقل.",
+      username_taken: "اسم المستخدم ده محجوز، اختار اسم تاني.",
+      day_closed: "اليوم ده متقفل. افتحه الأول عشان تعدّل.",
+      rate_missing: "سعر اليورو مش متاح دلوقتي (مصادر الأسعار مش بترد). جرّب تاني بعد شوية.",
+      rate_unavailable: "مصادر أسعار العملات مش بترد دلوقتي. الداشبورد شغال بآخر سعر اتجاب، جرّب تاني بعد شوية.",
+      not_admin: "الحساب ده مش أدمن.",
+    })[code] || "حصل خطأ، حاول تاني.";
+  }
+
+  /* ---------- login ---------- */
+  $("emailForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var btn = this.querySelector("button"), msg = $("emailMsg");
+    msg.textContent = "";
+    loginEmail = $("loginEmail").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) { msg.textContent = errText("invalid_email"); $("loginEmail").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/auth/request-code", "POST", { email: loginEmail });
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r.data.error); return; }
+    $("emailForm").hidden = true;
+    $("codeForm").hidden = false;
+    $("loginSub").textContent = "بعتنا كود على " + loginEmail + (r.data.dev ? " (وضع التطوير: الكود مكتوب في كونسول السيرفر)" : "");
+    $("loginCode").value = "";
+    $("loginCode").focus();
+  });
+
+  $("codeForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var btn = this.querySelector("button[type=submit]"), msg = $("codeMsg");
+    var code = $("loginCode").value.trim();
+    msg.textContent = "";
+    if (!/^\d{6}$/.test(code)) { msg.textContent = errText("invalid_code"); $("loginCode").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/auth/verify", "POST", { email: loginEmail, code: code });
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r.data.error); return; }
+    setToken(r.data.token, r.data.user);
+    load();
+  });
+
+  $("backToEmail").addEventListener("click", showEmailLogin);
+
+  function showEmailLogin() {
+    $("passForm").hidden = true;
+    $("codeForm").hidden = true;
+    $("emailForm").hidden = false;
+    $("loginSub").textContent = "اكتب إيميل الأدمن وهيوصلك عليه كود دخول.";
+    $("loginEmail").focus();
+  }
+  function showPassLogin() {
+    $("emailForm").hidden = true;
+    $("codeForm").hidden = true;
+    $("passForm").hidden = false;
+    $("loginSub").textContent = "ادخل باسم المستخدم والباسورد.";
+    $("loginUser").focus();
+  }
+  $("useEmailLogin").addEventListener("click", showEmailLogin);
+  document.querySelectorAll("[data-back-pass]").forEach(function (b) { b.addEventListener("click", showPassLogin); });
+
+  $("passForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var btn = this.querySelector("button[type=submit]"), msg = $("passMsg");
+    var username = $("loginUser").value.trim(), password = $("loginPass").value;
+    msg.textContent = "";
+    if (!username) { msg.textContent = "اكتب اسم المستخدم."; $("loginUser").focus(); return; }
+    if (!password) { msg.textContent = "اكتب الباسورد."; $("loginPass").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/admin/login", "POST", { username: username, password: password });
+    btn.disabled = false;
+    if (!r.ok) {
+      msg.textContent = r.data.error === "locked"
+        ? "الدخول اتقفل " + r.data.minutes + " دقيقة بسبب محاولات غلط كتير. تقدر تدخل بكود الإيميل."
+        : errText(r.data.error);
+      $("loginPass").select();
+      return;
+    }
+    $("loginPass").value = "";
+    setToken(r.data.token);
+    load();
+  });
+
+  // زرار العين: يظهر/يخفي الباسورد
+  document.addEventListener("click", function (e) {
+    var eye = e.target.closest("[data-eye]");
+    if (!eye) return;
+    var input = $(eye.getAttribute("data-eye")), showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    eye.setAttribute("aria-pressed", String(!showing));
+    eye.setAttribute("aria-label", showing ? "إظهار الباسورد" : "إخفاء الباسورد");
+    eye.querySelector("i").className = showing ? "ri-eye-line" : "ri-eye-off-line";
+  });
+
+  async function logout() {
+    if (token) await api("/logout", "POST");
+    setToken(null);
+    showPassLogin();
+    $("codeForm").hidden = true;
+    $("emailForm").hidden = false;
+    show("loginView");
+    $("loginEmail").focus();
+  }
+  $("logoutBtn").addEventListener("click", logout);
+  $("deniedLogout").addEventListener("click", logout);
+
+  /* ---------- load ---------- */
+  async function load(mode) {
+    var quiet = !!mode;
+    if (!token) { show("loginView"); return; }
+    show("dashView");
+    if (!quiet) { $("loading").hidden = false; $("tableWrap").hidden = true; $("cards").hidden = true; $("emptyView").hidden = true; $("errorView").hidden = true; }
+    $("refreshBtn").disabled = true;
+    var r = await api("/admin/bookings");
+    $("refreshBtn").disabled = false;
+    $("loading").hidden = true;
+    if (r.status === 401) { setToken(null); show("loginView"); return; }
+    if (r.status === 403) {
+      var me = await api("/me");
+      $("deniedEmail").textContent = me.ok ? me.data.user.email : "";
+      show("deniedView");
+      return;
+    }
+    if (!r.ok) {
+      $("errorView").hidden = false;
+      $("errorText").textContent = errText(r.data.error);
+      return;
+    }
+    all = r.data.bookings || [];
+    api("/me").then(function (me) { if (me.ok) $("who").textContent = me.data.user.email; });
+    fillTrips();
+    render();
+    await loadReviews();
+    await loadSettings();
+    if (!mode) {
+      var savedTab = null;
+      try { savedTab = sessionStorage.getItem("aqAdminTab"); } catch (e) { /* ignore */ }
+      setTab(TABS[savedTab] ? savedTab : "bookings");
+    } else if (currentTab === "finance") loadFinance();
+    if (mode === "manual") toast("اتحدثت الحجوزات والتقييمات");
+  }
+  $("refreshBtn").addEventListener("click", function () { load("manual"); });
+  $("retryBtn").addEventListener("click", function () { load(); });
+
+  function fillTrips() {
+    var sel = $("fTrip"), current = sel.value, seen = {};
+    all.forEach(function (b) { seen[b.destination] = true; });
+    sel.length = 1;
+    Object.keys(seen).sort().forEach(function (t) { sel.add(new Option(t, t)); });
+    sel.value = seen[current] ? current : "";
+  }
+
+  /* ---------- dates ---------- */
+  function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d); }
+  function day(b) { return String(b.dateTime || "").slice(0, 10); }
+  function fmtWhen(b) {
+    var s = String(b.dateTime || "");
+    var d = new Date(s.length === 16 ? s + ":00" : s);
+    if (isNaN(d)) return { date: s, time: "" };
+    return {
+      date: d.toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "short" }),
+      time: d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }),
+    };
+  }
+  function fmtCreated(b) {
+    var d = new Date(b.createdAt);
+    return isNaN(d) ? "" : d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+  }
+
+  /* ---------- filtering ---------- */
+  function filtered() {
+    var q = $("fSearch").value.trim().toLowerCase();
+    var trip = $("fTrip").value, status = $("fStatus").value, from = $("fFrom").value, to = $("fTo").value;
+    var today = ymd(new Date());
+    var list = all.filter(function (b) {
+      var d = day(b);
+      if (trip && b.destination !== trip) return false;
+      if (status && b.status !== status) return false;
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      if (statFilter === "pending" && b.status !== "pending") return false;
+      if (statFilter === "today" && (d !== today || b.status === "cancelled")) return false;
+      if (statFilter === "upcoming" && (d < today || b.status !== "confirmed")) return false;
+      if (q) {
+        var hay = [b.name, b.phone, b.email, b.ref, b.hotel, b.nationality, b.request, b.destination].join(" ").toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    list.sort(function (a, b) {
+      // الترتيب الافتراضي: الرحلات الجاية الأول (الأقرب فالأبعد)، وبعدها اللي فاتت (الأحدث فالأقدم)
+      if (sort.key === "dateTime" && sort.dir === 1) {
+        var pa = day(a) < today, pb = day(b) < today;
+        if (pa !== pb) return pa ? 1 : -1;
+        if (pa) return a.dateTime < b.dateTime ? 1 : a.dateTime > b.dateTime ? -1 : 0;
+      }
+      var x = a[sort.key] || "", y = b[sort.key] || "";
+      if (sort.key === "createdAt") { x = new Date(x).getTime(); y = new Date(y).getTime(); }
+      return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
+    });
+    return list;
+  }
+
+  function statusSelect(b) {
+    var opts = Object.keys(STATUS).map(function (k) {
+      return '<option value="' + k + '"' + (k === b.status ? " selected" : "") + ">" + STATUS[k] + "</option>";
+    }).join("");
+    return '<select class="status s-' + esc(b.status) + '" data-id="' + esc(b.id) + '" aria-label="حالة الحجز ' + esc(b.ref) + '">' + opts + "</select>";
+  }
+
+  function waLink(b) {
+    var digits = String(b.phone || "").replace(/[^\d]/g, "").replace(/^00/, "");
+    if (!digits) return "";
+    var text = "أهلاً " + (b.name || "") + "، معاك Aqua Trip بخصوص حجزك " + b.ref + " (" + b.destination + ").";
+    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
+  }
+
+  function groupHtml(b) {
+    var parts = ['<span class="pill">' + esc(TRAVEL[b.travelType] || b.category || "-") + "</span>",
+      '<span class="pill">بالغين <span class="num">' + esc(b.adults) + "</span></span>"];
+    if (b.children) parts.push('<span class="pill">أطفال <span class="num">' + esc(b.children) + "</span>" + (b.childrenAges ? ' <span class="num">(' + esc(b.childrenAges) + ")</span>" : "") + "</span>");
+    return '<div class="group-line">' + parts.join("") + "</div>";
+  }
+
+  function customerSub(b) {
+    return [b.nationality, b.age ? b.age + " سنة" : ""].filter(Boolean).map(esc).join(" · ");
+  }
+
+  function render() {
+    var list = filtered(), today = ymd(new Date());
+    var people = list.reduce(function (s, b) { return s + (b.status === "cancelled" ? 0 : Number(b.persons) || 0); }, 0);
+
+    $("stPending").textContent = all.filter(function (b) { return b.status === "pending"; }).length;
+    $("stToday").textContent = all.filter(function (b) { return day(b) === today && b.status !== "cancelled"; }).length;
+    $("stUpcoming").textContent = all.filter(function (b) { return day(b) >= today && b.status === "confirmed"; }).length;
+    $("stPeople").textContent = people;
+    $("summary").textContent = "بيعرض " + list.length + " من " + all.length + " حجز";
+
+    var empty = !list.length;
+    $("emptyView").hidden = !empty;
+    $("emptyText").textContent = all.length ? "مفيش حجوزات بالفلاتر دي." : "لسه مفيش حجوزات.";
+    $("tableWrap").hidden = empty;
+    $("cards").hidden = empty;
+    if (empty) { $("rows").innerHTML = ""; $("cards").innerHTML = ""; return; }
+
+    $("rows").innerHTML = list.map(function (b) {
+      var w = fmtWhen(b), past = day(b) < today, wa = waLink(b);
+      return '<tr class="' + (past ? "is-past" : "") + '">' +
+        '<td><div class="main ' + (day(b) === today ? "when-today" : "") + '">' + esc(w.date) + '</div><div class="sub">' + esc(w.time) + "</div></td>" +
+        '<td><span class="trip">' + esc(b.destination) + "</span></td>" +
+        '<td><div class="main">' + esc(b.name || "-") + '</div><div class="sub">' + customerSub(b) + "</div></td>" +
+        '<td class="contact">' + (wa ? '<a href="' + wa + '" target="_blank" rel="noopener"><i class="ri-whatsapp-line" aria-hidden="true"></i>' + esc(b.phone) + "</a>" : "-") +
+          '<div class="mail">' + esc(b.email) + "</div></td>" +
+        "<td>" + groupHtml(b) + "</td>" +
+        '<td><div class="note">' + esc(b.hotel || "-") + "</div></td>" +
+        '<td><div class="note">' + esc(b.request || "-") + "</div></td>" +
+        '<td><div class="ref">' + esc(b.ref) + '</div><div class="sub">' + esc(fmtCreated(b)) + "</div></td>" +
+        "<td class=\"amount\">" + money(b.amount) + "</td>" +
+        "<td>" + statusSelect(b) + "</td></tr>";
+    }).join("");
+
+    $("cards").innerHTML = list.map(function (b) {
+      var w = fmtWhen(b), wa = waLink(b);
+      return '<article class="card' + (day(b) < today ? " is-past" : "") + '">' +
+        '<div class="card-top"><div><h3>' + esc(b.name || "-") + '</h3><div class="sub">' + customerSub(b) + '</div></div><span class="trip">' + esc(b.destination) + "</span></div>" +
+        "<dl>" +
+          "<dt>الميعاد</dt><dd" + (day(b) === today ? ' class="when-today"' : "") + ">" + esc(w.date + " · " + w.time) + "</dd>" +
+          "<dt>الأفراد</dt><dd>" + groupHtml(b) + "</dd>" +
+          "<dt>الفندق</dt><dd>" + esc(b.hotel || "-") + "</dd>" +
+          "<dt>السعر</dt><dd class=\"amount\">" + money(b.amount) + "</dd>" +
+          (b.request ? "<dt>ملاحظات</dt><dd>" + esc(b.request) + "</dd>" : "") +
+          '<dt>رقم الحجز</dt><dd class="ref">' + esc(b.ref) + "</dd>" +
+          '<dt>الإيميل</dt><dd class="num">' + esc(b.email) + "</dd>" +
+        "</dl>" +
+        '<div class="card-actions">' + statusSelect(b) +
+          (wa ? '<a class="btn btn-ghost" href="' + wa + '" target="_blank" rel="noopener" style="color:var(--wa)"><i class="ri-whatsapp-line" aria-hidden="true"></i><span class="num">' + esc(b.phone) + "</span></a>" : "") +
+        "</div></article>";
+    }).join("");
+  }
+
+  /* ---------- status change ---------- */
+  document.addEventListener("change", async function (e) {
+    var sel = e.target.closest("select.status");
+    if (!sel) return;
+    var id = sel.getAttribute("data-id"), next = sel.value;
+    var b = all.filter(function (x) { return x.id === id; })[0];
+    if (!b) return;
+    var prev = b.status;
+    if (next === "cancelled" && !confirm("متأكد إنك عايز تلغي حجز " + b.ref + "؟")) { sel.value = prev; return; }
+    sel.disabled = true;
+    var r = await api("/admin/bookings/" + encodeURIComponent(id), "PATCH", { status: next });
+    sel.disabled = false;
+    if (!r.ok) {
+      sel.value = prev;
+      toast(r.status === 401 ? "انتهت الجلسة، ادخل تاني" : errText(r.data.error), true);
+      if (r.status === 401) { setToken(null); show("loginView"); }
+      return;
+    }
+    b.status = r.data.booking.status;
+    render();
+    toast("حجز " + b.ref + " بقى: " + STATUS[b.status]);
+  });
+
+  /* ---------- filters wiring ---------- */
+  var searchTimer;
+  $("fSearch").addEventListener("input", function () { clearTimeout(searchTimer); searchTimer = setTimeout(render, 150); });
+  ["fTrip", "fStatus"].forEach(function (id) { $(id).addEventListener("change", render); });
+  ["fFrom", "fTo"].forEach(function (id) { $(id).addEventListener("change", function () { setRange(null); render(); }); });
+
+  function setRange(name) {
+    range = name;
+    document.querySelectorAll("[data-range]").forEach(function (c) { c.setAttribute("aria-pressed", String(c.getAttribute("data-range") === name)); });
+  }
+  document.querySelectorAll("[data-range]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var r = chip.getAttribute("data-range");
+      var map = { today: [0, 0], tomorrow: [1, 1], week: [0, 7], upcoming: [0, null], all: [null, null] }[r];
+      $("fFrom").value = map[0] == null ? "" : addDays(map[0]);
+      $("fTo").value = map[1] == null ? "" : addDays(map[1]);
+      setRange(r);
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-stat]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var s = btn.getAttribute("data-stat");
+      statFilter = statFilter === s || s === "all" ? "" : s;
+      document.querySelectorAll("[data-stat]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-stat") === statFilter)); });
+      render();
+    });
+  });
+
+  $("clearBtn").addEventListener("click", function () {
+    $("fSearch").value = ""; $("fTrip").value = ""; $("fStatus").value = ""; $("fFrom").value = ""; $("fTo").value = "";
+    statFilter = "";
+    document.querySelectorAll("[data-stat]").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+    setRange("all");
+    render();
+  });
+
+  document.querySelectorAll("[data-sort]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var k = btn.getAttribute("data-sort");
+      sort = { key: k, dir: sort.key === k ? -sort.dir : 1 };
+      render();
+    });
+  });
+
+  /* ---------- tabs ---------- */
+  var TABS = { bookings: ["tabBookings", "bookingsPane"], finance: ["tabFinance", "financePane"], reviews: ["tabReviews", "reviewsPane"], settings: ["tabSettings", "settingsPane"] };
+  var currentTab = "bookings";
+  function setTab(name) {
+    currentTab = name;
+    Object.keys(TABS).forEach(function (k) {
+      $(TABS[k][0]).setAttribute("aria-selected", String(k === name));
+      $(TABS[k][1]).hidden = k !== name;
+    });
+    $("csvBtn").hidden = name !== "bookings" || $("dashView").hidden;
+    if (name === "finance") loadFinance();
+    try { sessionStorage.setItem("aqAdminTab", name); } catch (e) { /* ignore */ }
+  }
+  Object.keys(TABS).forEach(function (k) {
+    $(TABS[k][0]).addEventListener("click", function () { setTab(k); });
+  });
+  $("setupNow").addEventListener("click", function () { setTab("settings"); $("accUser").focus(); });
+  $("pricesNow").addEventListener("click", function () { setTab("settings"); $("pricesCard").scrollIntoView({ behavior: "smooth" }); });
+
+  /* ---------- reviews ---------- */
+  var reviewsAll = [], rvFilter = "pending";
+  var RV_TRIPS = { orangebay: "Orange Bay", hulahula: "Hula Hula Beach Island", speedboat: "Speedboat trip", transfer: "Hotel transfer", islands: "Boat & islands", diving: "Snorkeling & diving", desert: "Desert safari" };
+  var RV_STATE = { pending: "مستني موافقتك", approved: "منشور على الموقع", hidden: "مخفي" };
+
+  async function loadReviews() {
+    var r = await api("/admin/reviews");
+    if (!r.ok) { $("rvList").innerHTML = '<div class="state">مقدرناش نجيب التقييمات. ' + esc(errText(r.data.error)) + "</div>"; return; }
+    reviewsAll = r.data.reviews || [];
+    renderReviews();
+  }
+
+  function renderReviews() {
+    var pending = reviewsAll.filter(function (x) { return x.status === "pending"; }).length;
+    $("pendingReviews").hidden = !pending;
+    $("pendingReviews").textContent = pending;
+    var list = reviewsAll.filter(function (x) { return !rvFilter || x.status === rvFilter; });
+    if (!list.length) {
+      $("rvList").innerHTML = '<div class="state"><i class="ri-star-smile-line" aria-hidden="true"></i><strong>' +
+        (rvFilter === "pending" ? "مفيش تقييمات مستنية موافقتك." : "مفيش تقييمات هنا.") +
+        "</strong><div>التقييمات اللي الزباين بيكتبوها على الموقع بتيجي هنا الأول، وكمان تقدر تضيف تقييماتك الحقيقية من Tripadvisor وGoogle بزرار \"إضافة تقييم\".</div></div>";
+      return;
+    }
+    $("rvList").innerHTML = list.map(function (x) {
+      var d = x.dateLabel || new Date(x.createdAt).toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" });
+      var src = x.source === "Website" ? "من الموقع" : (x.sourceUrl ? '<a href="' + esc(x.sourceUrl) + '" target="_blank" rel="noopener">' + esc(x.source) + "</a>" : esc(x.source));
+      var btns = [];
+      if (x.status !== "approved") btns.push('<button class="btn btn-ok" type="button" data-act="approved"><i class="ri-check-line" aria-hidden="true"></i>انشره على الموقع</button>');
+      if (x.status !== "hidden") btns.push('<button class="btn btn-ghost" type="button" data-act="hidden"><i class="ri-eye-off-line" aria-hidden="true"></i>اخفيه</button>');
+      btns.push('<button class="btn btn-danger" type="button" data-act="delete"><i class="ri-delete-bin-line" aria-hidden="true"></i>امسحه</button>');
+      return '<article class="rv" data-id="' + esc(x.id) + '">' +
+        '<div class="rv-top"><div><h3 dir="auto">' + esc(x.name) + '</h3><div class="sub">' +
+          [x.country ? esc(x.country) : "", esc(RV_TRIPS[x.trip] || x.trip), src, esc(d)].filter(Boolean).join(" · ") + "</div></div>" +
+          '<div><span class="rv-stars" aria-label="' + x.rating + ' من 5">' + "★".repeat(x.rating) + "☆".repeat(5 - x.rating) + '</span> <span class="rv-state ' + esc(x.status) + '">' + RV_STATE[x.status] + "</span></div></div>" +
+        '<p class="rv-text" dir="auto">' + esc(x.text) + "</p>" +
+        '<div class="rv-reply"><label class="sr" for="rp-' + esc(x.id) + '">ردك</label><textarea class="input" id="rp-' + esc(x.id) + '" maxlength="600" dir="auto" placeholder="اكتب رد يظهر تحت التقييم (اختياري)">' + esc(x.reply) + '</textarea>' +
+          '<button class="btn btn-ghost" type="button" data-act="reply">حفظ الرد</button></div>' +
+        '<div class="rv-btns">' + btns.join("") + "</div></article>";
+    }).join("");
+  }
+
+  document.querySelectorAll("[data-rv]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      rvFilter = chip.getAttribute("data-rv");
+      document.querySelectorAll("[data-rv]").forEach(function (c) { c.setAttribute("aria-pressed", String(c === chip)); });
+      renderReviews();
+    });
+  });
+
+  $("rvList").addEventListener("click", async function (e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var card = btn.closest(".rv"), id = card.getAttribute("data-id"), act = btn.getAttribute("data-act");
+    var x = reviewsAll.filter(function (r) { return r.id === id; })[0];
+    if (!x) return;
+    var r;
+    btn.disabled = true;
+    if (act === "delete") {
+      if (!confirm("متأكد إنك عايز تمسح تقييم " + x.name + " نهائياً؟")) { btn.disabled = false; return; }
+      r = await api("/admin/reviews/" + encodeURIComponent(id), "DELETE");
+      if (r.ok) { reviewsAll = reviewsAll.filter(function (y) { return y.id !== id; }); renderReviews(); toast("اتمسح التقييم"); return; }
+    } else if (act === "reply") {
+      r = await api("/admin/reviews/" + encodeURIComponent(id), "PATCH", { reply: card.querySelector("textarea").value.trim() });
+      if (r.ok) { x.reply = r.data.review.reply; btn.disabled = false; toast("اتحفظ الرد"); return; }
+    } else {
+      r = await api("/admin/reviews/" + encodeURIComponent(id), "PATCH", { status: act });
+      if (r.ok) { x.status = r.data.review.status; renderReviews(); toast(act === "approved" ? "التقييم اتنشر على الموقع" : "التقييم اتخفى"); return; }
+    }
+    btn.disabled = false;
+    toast(r.status === 401 ? "انتهت الجلسة، ادخل تاني" : errText(r.data.error), true);
+  });
+
+  $("addReviewBtn").addEventListener("click", function () {
+    $("rvForm").reset();
+    $("rvMsg").textContent = "";
+    $("rvForm").hidden = false;
+    $("rvName").focus();
+  });
+  $("rvCancel").addEventListener("click", function () { $("rvForm").hidden = true; });
+  $("rvForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var msg = $("rvMsg"), btn = this.querySelector("[type=submit]");
+    var body = {
+      name: $("rvName").value.trim(), country: $("rvCountry").value.trim(), rating: Number($("rvRating").value),
+      trip: $("rvTrip").value, source: $("rvSource").value, dateLabel: $("rvDate").value.trim(),
+      sourceUrl: $("rvUrl").value.trim(), text: $("rvText").value.trim(), reply: $("rvReply").value.trim(),
+    };
+    msg.textContent = "";
+    if (!body.name) { msg.textContent = "اكتب اسم العميل."; $("rvName").focus(); return; }
+    if (body.text.length < 20) { msg.textContent = "نص التقييم لازم يكون 20 حرف على الأقل."; $("rvText").focus(); return; }
+    if (body.sourceUrl && !/^https:\/\/\S+$/.test(body.sourceUrl)) { msg.textContent = "اللينك لازم يبدأ بـ https://"; $("rvUrl").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/admin/reviews", "POST", body);
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r.data.error); return; }
+    reviewsAll.unshift(r.data.review);
+    $("rvForm").hidden = true;
+    rvFilter = "approved";
+    document.querySelectorAll("[data-rv]").forEach(function (c) { c.setAttribute("aria-pressed", String(c.getAttribute("data-rv") === "approved")); });
+    renderReviews();
+    toast("التقييم اتنشر على الموقع");
+  });
+
+  /* ---------- الفلوس ---------- */
+  // الأسعار والدخل بـ currency (يورو)، والمصاريف والصافي بـ expCurrency (جنيه). rate = 1 يورو بكام جنيه
+  var currency = "€", expCurrency = "ج.م", rate = null;
+  function money(n, cur) {
+    if (n == null) return "—";
+    return Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + (cur || currency);
+  }
+  function applyMoneySettings(s) {
+    currency = s.currency || currency;
+    expCurrency = s.expenseCurrency || expCurrency;
+    rate = s.rate || null;
+    $("expAmountLbl").textContent = "المبلغ (" + expCurrency + ")";
+    var when = s.rateUpdatedAt ? new Date(s.rateUpdatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+    var rateText = rate ? "1 € = " + money(rate, expCurrency) : "سعر اليورو مش متاح دلوقتي";
+    $("rateBox").innerHTML = '<strong class="num">' + esc(rateText) + "</strong>" +
+      (when ? '<span>آخر تحديث: ' + esc(when) + (s.rateStale ? " · مصادر الأسعار مش بترد، ده آخر سعر اتجاب" : "") + "</span>" : "");
+    $("finRate").textContent = rate ? "1 € = " + money(rate, expCurrency) : "";
+  }
+
+  /* ---------- الإعدادات: اليوزر + الأسعار + العملة ---------- */
+  var DESTINATIONS = ["Orange Bay", "Hula Hula Beach Island", "Speedboat Trip"];
+  var prices = [];
+
+  async function loadSettings() {
+    var acc = await api("/admin/account");
+    if (acc.ok) {
+      $("setupBanner").hidden = !!acc.data.username;
+      $("accState").textContent = acc.data.username
+        ? "اسم المستخدم الحالي: " + acc.data.username + ". تقدر تغيّره هو أو الباسورد من هنا."
+        : "لسه ماعملتش اسم مستخدم وباسورد. اعملهم عشان تدخل بيهم من غير كود الإيميل.";
+      if (acc.data.username && !$("accUser").value) $("accUser").value = acc.data.username;
+    }
+    var p = await api("/admin/prices");
+    if (p.ok) {
+      prices = p.data.prices || [];
+      applyMoneySettings(p.data);
+      $("pricesBanner").hidden = prices.some(function (x) { return x.adultPrice > 0; });
+      renderPrices();
+    }
+  }
+
+  function renderPrices() {
+    var names = DESTINATIONS.slice();
+    all.forEach(function (b) { if (names.indexOf(b.destination) === -1) names.push(b.destination); });
+    prices.forEach(function (x) { if (names.indexOf(x.destination) === -1) names.push(x.destination); });
+    $("pricesBody").innerHTML = '<table class="price-table"><thead><tr><th scope="col">الرحلة</th><th scope="col">سعر البالغ (' + esc(currency) + ')</th><th scope="col">سعر الطفل (' + esc(currency) + ')</th><th scope="col"><span class="sr">حفظ</span></th></tr></thead><tbody>' +
+      names.map(function (name, i) {
+        var x = prices.filter(function (p) { return p.destination === name; })[0] || {};
+        return '<tr data-dest="' + esc(name) + '"><td class="main">' + esc(name) + "</td>" +
+          '<td><input class="input num" type="number" min="0" step="0.01" inputmode="decimal" aria-label="سعر البالغ - ' + esc(name) + '" data-p="adult" value="' + (x.adultPrice != null ? x.adultPrice : "") + '"></td>' +
+          '<td><input class="input num" type="number" min="0" step="0.01" inputmode="decimal" aria-label="سعر الطفل - ' + esc(name) + '" data-p="child" value="' + (x.childPrice != null ? x.childPrice : "") + '"></td>' +
+          '<td><button class="btn btn-ghost" type="button" data-save-price>احفظ</button></td></tr>';
+      }).join("") + "</tbody></table>";
+  }
+
+  $("pricesBody").addEventListener("click", async function (e) {
+    var btn = e.target.closest("[data-save-price]");
+    if (!btn) return;
+    var row = btn.closest("tr");
+    var adult = row.querySelector('[data-p="adult"]').value, child = row.querySelector('[data-p="child"]').value;
+    if (adult === "" || Number(adult) < 0 || Number(child || 0) < 0) { toast("اكتب سعر صحيح للبالغ.", true); return; }
+    btn.disabled = true;
+    var r = await api("/admin/prices", "PUT", { destination: row.getAttribute("data-dest"), adultPrice: Number(adult), childPrice: Number(child || 0) });
+    btn.disabled = false;
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    prices = prices.filter(function (p) { return p.destination !== r.data.destination; }).concat([r.data]);
+    $("pricesBanner").hidden = true;
+    toast("اتحفظ سعر " + r.data.destination);
+  });
+
+  $("rateRefresh").addEventListener("click", async function () {
+    var btn = this;
+    btn.disabled = true;
+    var r = await api("/admin/rate/refresh", "POST");
+    btn.disabled = false;
+    if (r.data && r.data.currency) applyMoneySettings(r.data);
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    toast("سعر اليورو اتحدّث: 1 € = " + money(r.data.rate, expCurrency));
+    if (currentTab === "finance") { loadDay(); loadMonth(); }
+  });
+
+  $("priceAddForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("newDest").value.trim();
+    if (!name) { $("newDest").focus(); return; }
+    if (DESTINATIONS.indexOf(name) === -1) DESTINATIONS.push(name);
+    $("newDest").value = "";
+    renderPrices();
+    var input = $("pricesBody").querySelector('tr[data-dest="' + CSS.escape(name) + '"] input');
+    if (input) input.focus();
+  });
+
+
+  $("accForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var msg = $("accMsg"), btn = this.querySelector("[type=submit]");
+    var u = $("accUser").value.trim().toLowerCase(), p1 = $("accPass").value, p2 = $("accPass2").value;
+    msg.classList.remove("ok");
+    msg.textContent = "";
+    if (!/^[a-z0-9._-]{2,40}$/.test(u)) { msg.textContent = errText("bad_username"); $("accUser").focus(); return; }
+    if (p1.length < 8) { msg.textContent = errText("weak_password"); $("accPass").focus(); return; }
+    if (p1 !== p2) { msg.textContent = "الباسورد في الخانتين مش زي بعض."; $("accPass2").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/admin/account", "PUT", { username: u, password: p1 });
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r.data.error); return; }
+    $("accPass").value = ""; $("accPass2").value = "";
+    msg.classList.add("ok");
+    msg.textContent = "اتحفظ ✓ من المرة الجاية ادخل بـ " + r.data.username + " والباسورد ده.";
+    $("setupBanner").hidden = true;
+    $("accState").textContent = "اسم المستخدم الحالي: " + r.data.username + ". تقدر تغيّره هو أو الباسورد من هنا.";
+  });
+
+  /* ---------- الحسابات: اليوم + التقفيل + الشهر ---------- */
+  var EXP_CATS = { fuel: "بنزين / سولار", boat: "إيجار مركب", food: "أكل وشرب", salaries: "مرتبات ويوميات", commission: "عمولات", equipment: "معدات وصيانة", rent: "إيجار", other: "أخرى" };
+  var finDay = null, dayData = null;
+
+  function shiftDay(dateStr, n) {
+    var d = new Date(dateStr + "T12:00:00");
+    d.setDate(d.getDate() + n);
+    return ymd(d);
+  }
+
+  function loadFinance() {
+    if (!finDay) finDay = ymd(new Date());
+    $("finDate").value = finDay;
+    if (!$("finMonth").value) $("finMonth").value = finDay.slice(0, 7);
+    loadDay();
+    loadMonth();
+  }
+
+  async function loadDay() {
+    $("finDate").value = finDay;
+    $("finDayName").textContent = new Date(finDay + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }) + (finDay === ymd(new Date()) ? " (النهارده)" : "");
+    var r = await api("/admin/finance/day?date=" + finDay);
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    dayData = r.data;
+    applyMoneySettings(r.data);
+    renderDay();
+  }
+
+  function renderDay() {
+    var d = dayData, t = d.totals, closed = !!d.closing;
+    var shown = closed ? d.closing : t;
+    var dayRate = closed ? d.closing.rate : t.rate;
+    $("fnIncome").textContent = money(shown.income);
+    $("fnIncomeLbl").textContent = dayRate ? "الدخل (≈ " + money(shown.income * dayRate, expCurrency) + ")" : "الدخل";
+    $("fnExpenses").textContent = money(shown.expenses, expCurrency);
+    $("fnNet").textContent = money(shown.net, expCurrency);
+    $("fnNet").style.color = shown.net < 0 ? "var(--cancelled-fg)" : "";
+    $("fnExpected").textContent = money(t.expected);
+
+    var warn = [];
+    if (!closed && !t.rate) warn.push("سعر اليورو مش متاح دلوقتي (مصادر الأسعار مش بترد)، فمش هنقدر نحسب الصافي أو نقفّل اليوم. جرّب تاني بعد شوية.");
+    if (t.missingPrices) warn.push(t.missingPrices + " حجز مؤكد ملهوش سعر، ومش داخل في الدخل. اكتب سعره تحت أو حدد أسعار الرحلات من الإعدادات.");
+    if (closed) warn.push("اليوم ده متقفل. الأرقام اللي فوق هي أرقام التقفيل، ومفيش تعديل غير لما تفتحه تاني.");
+    $("finWarn").hidden = !warn.length;
+    $("finWarn").textContent = warn.join(" ");
+
+    $("finBookings").innerHTML = d.bookings.length ? d.bookings.map(function (b) {
+      var counted = b.status === "confirmed" || b.status === "completed";
+      var people = b.adults + " بالغ" + (b.children ? " + " + b.children + " طفل" : "");
+      return '<div class="fin-row' + (counted ? "" : " is-muted") + '" data-id="' + esc(b.id) + '">' +
+        '<div class="grow"><div class="main">' + esc(b.name || "-") + ' · <span class="trip">' + esc(b.destination) + "</span></div>" +
+        '<div class="sub2"><span class="ref">' + esc(b.ref) + "</span> · " + esc(people) + " · " + (STATUS[b.status] || b.status) + "</div></div>" +
+        (closed
+          ? '<span class="amount">' + money(b.amount) + "</span>"
+          : '<div class="amount-edit"><label class="sr" for="am-' + esc(b.id) + '">سعر حجز ' + esc(b.ref) + '</label><input class="input num" id="am-' + esc(b.id) + '" type="number" min="0" step="0.01" inputmode="decimal" value="' + (b.amount != null ? b.amount : "") + '" placeholder="السعر">' +
+            '<button class="btn btn-ghost" type="button" data-save-amount>احفظ</button></div>') +
+        "</div>";
+    }).join("") : '<div class="empty-note">مفيش حجوزات في اليوم ده.</div>';
+
+    $("expForm").querySelectorAll("input,select,button").forEach(function (el) { el.disabled = closed; });
+    $("finExpenses").innerHTML = d.expenses.length ? d.expenses.map(function (x) {
+      return '<div class="fin-row" data-exp="' + esc(x.id) + '"><div class="grow"><div class="main">' + esc(EXP_CATS[x.category] || x.category) + "</div>" +
+        (x.description ? '<div class="sub2" dir="auto">' + esc(x.description) + "</div>" : "") + "</div>" +
+        '<span class="amount minus">' + money(x.amount, expCurrency) + "</span>" +
+        '<button class="del-btn" type="button" data-del-exp aria-label="امسح مصروف ' + esc(EXP_CATS[x.category] || "") + '"' + (closed ? " disabled" : "") + '><i class="ri-delete-bin-line" aria-hidden="true"></i></button></div>';
+    }).join("") : '<div class="empty-note">لسه مفيش مصاريف متسجلة لليوم ده.</div>';
+
+    if (closed) {
+      var c = d.closing, at = new Date(c.closedAt);
+      $("finCloseBody").innerHTML = '<div class="closed-box"><i class="ri-lock-2-fill" aria-hidden="true" style="font-size:24px"></i><div><strong>اتقفل ' +
+        esc(at.toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) + "</strong> · " +
+        c.bookingsCount + " حجز · صافي " + money(c.net, expCurrency) + (c.rate ? " · 1 € = " + money(c.rate, expCurrency) : "") + (c.notes ? '<div dir="auto">' + esc(c.notes) + "</div>" : "") + "</div>" +
+        '<button class="btn btn-ghost" type="button" id="reopenBtn"><i class="ri-lock-unlock-line" aria-hidden="true"></i>افتح اليوم تاني</button></div>';
+    } else {
+      $("finCloseBody").innerHTML = '<p class="sub">راجع حجوزات اليوم ومصاريفه، وبعدين قفّل. التقفيل بيحفظ الأرقام دي ويمنع أي تعديل عليها.</p>' +
+        '<label class="sr" for="closeNotes">ملاحظات التقفيل</label><textarea class="input" id="closeNotes" maxlength="1000" dir="auto" placeholder="ملاحظات (اختياري) - مثلاً: الفلوس اتسلمت لـ ..."></textarea>' +
+        '<button class="btn btn-primary" type="button" id="closeBtn"' + (t.rate ? "" : " disabled") + '><i class="ri-lock-line" aria-hidden="true"></i>قفّل اليوم (صافي ' + money(t.net, expCurrency) + ")</button>";
+    }
+  }
+
+  $("finBookings").addEventListener("click", async function (e) {
+    var btn = e.target.closest("[data-save-amount]");
+    if (!btn) return;
+    var row = btn.closest(".fin-row"), v = row.querySelector("input").value.trim();
+    if (v !== "" && (isNaN(Number(v)) || Number(v) < 0)) { toast("اكتب مبلغ صحيح.", true); return; }
+    btn.disabled = true;
+    var r = await api("/admin/bookings/" + encodeURIComponent(row.getAttribute("data-id")), "PATCH", { amount: v === "" ? null : Number(v) });
+    btn.disabled = false;
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    var b = all.filter(function (x) { return x.id === r.data.booking.id; })[0];
+    if (b) b.amount = r.data.booking.amount;
+    toast("اتحفظ السعر");
+    loadDay();
+    loadMonth();
+  });
+
+  $("expForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var msg = $("expMsg"), btn = this.querySelector("[type=submit]"), amount = Number($("expAmount").value);
+    msg.textContent = "";
+    if (!(amount > 0)) { msg.textContent = "اكتب المبلغ."; $("expAmount").focus(); return; }
+    btn.disabled = true;
+    var r = await api("/admin/expenses", "POST", { date: finDay, category: $("expCat").value, description: $("expDesc").value.trim(), amount: amount });
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r.data.error); return; }
+    $("expDesc").value = ""; $("expAmount").value = "";
+    toast("اتسجل المصروف");
+    await loadDay();
+    loadMonth();
+    $("expAmount").focus();
+  });
+
+  $("finExpenses").addEventListener("click", async function (e) {
+    var btn = e.target.closest("[data-del-exp]");
+    if (!btn) return;
+    if (!confirm("تمسح المصروف ده؟")) return;
+    btn.disabled = true;
+    var r = await api("/admin/expenses/" + encodeURIComponent(btn.closest(".fin-row").getAttribute("data-exp")), "DELETE");
+    if (!r.ok) { btn.disabled = false; toast(errText(r.data.error), true); return; }
+    toast("اتمسح المصروف");
+    loadDay();
+    loadMonth();
+  });
+
+  $("finCloseBody").addEventListener("click", async function (e) {
+    var r;
+    if (e.target.closest("#closeBtn")) {
+      var t = dayData.totals;
+      var extra = t.missingPrices ? "\n\nتنبيه: " + t.missingPrices + " حجز مؤكد ملهوش سعر ومش هيدخل في الحساب." : "";
+      if (!confirm("تقفّل يوم " + finDay + "؟\nالدخل " + money(t.income) + " × " + t.rate + " = " + money(t.income * t.rate, expCurrency) +
+        "\n- المصاريف " + money(t.expenses, expCurrency) + "\n= صافي " + money(t.net, expCurrency) + extra)) return;
+      r = await api("/admin/finance/close", "POST", { date: finDay, notes: ($("closeNotes") || {}).value || "" });
+      if (!r.ok) { toast(errText(r.data.error), true); return; }
+      toast("اليوم اتقفل ✓");
+    } else if (e.target.closest("#reopenBtn")) {
+      if (!confirm("تفتح يوم " + finDay + " تاني؟ أرقام التقفيل هتتمسح وتقدر تعدّل وتقفّل من جديد.")) return;
+      r = await api("/admin/finance/close/" + finDay, "DELETE");
+      if (!r.ok) { toast(errText(r.data.error), true); return; }
+      toast("اليوم اتفتح");
+    } else return;
+    loadDay();
+    loadMonth();
+  });
+
+  $("finDate").addEventListener("change", function () { if (this.value) { finDay = this.value; loadDay(); } });
+  $("finPrev").addEventListener("click", function () { finDay = shiftDay(finDay, -1); loadDay(); });
+  $("finNext").addEventListener("click", function () { finDay = shiftDay(finDay, 1); loadDay(); });
+  $("finToday").addEventListener("click", function () { finDay = ymd(new Date()); $("finMonth").value = finDay.slice(0, 7); loadDay(); loadMonth(); });
+
+  async function loadMonth() {
+    var month = $("finMonth").value;
+    if (!month) return;
+    var r = await api("/admin/finance/month?month=" + month);
+    if (!r.ok) { $("finMonthBody").innerHTML = '<div class="empty-note">' + esc(errText(r.data.error)) + "</div>"; return; }
+    var m = r.data;
+    if (!m.days.length) { $("finMonthBody").innerHTML = '<div class="empty-note">مفيش حجوزات ولا مصاريف في الشهر ده.</div>'; return; }
+    $("finMonthBody").innerHTML = '<div class="table-wrap" style="display:block"><table class="month-table"><thead><tr><th scope="col">اليوم</th><th scope="col">حجوزات</th><th scope="col">الدخل (' + esc(currency) + ')</th><th scope="col">المصاريف (' + esc(expCurrency) + ')</th><th scope="col">الصافي (' + esc(expCurrency) + ')</th><th scope="col">التقفيل</th></tr></thead><tbody>' +
+      m.days.map(function (d) {
+        return "<tr><td><button type=\"button\" data-goto=\"" + d.date + "\">" + esc(new Date(d.date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "short" })) + "</button></td>" +
+          '<td class="num">' + d.bookingsCount + '</td><td class="amount plus">' + money(d.income) + '</td><td class="amount minus">' + money(d.expenses, expCurrency) + "</td>" +
+          '<td class="amount"' + (d.net < 0 ? ' style="color:var(--cancelled-fg)"' : "") + ">" + money(d.net, expCurrency) + "</td>" +
+          "<td>" + (d.closed ? '<span class="rv-state approved">متقفل</span>' : '<span class="rv-state pending">مفتوح</span>') + "</td></tr>";
+      }).join("") + "</tbody><tfoot><tr><td>إجمالي الشهر</td><td class=\"num\">" + m.totals.bookingsCount + '</td><td class="amount plus">' + money(m.totals.income) +
+      '</td><td class="amount minus">' + money(m.totals.expenses, expCurrency) + '</td><td class="amount">' + money(m.totals.net, expCurrency) + "</td><td></td></tr></tfoot></table></div>";
+  }
+  $("finMonth").addEventListener("change", loadMonth);
+  $("finMonthBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-goto]");
+    if (!b) return;
+    finDay = b.getAttribute("data-goto");
+    loadDay();
+    $("financePane").scrollIntoView({ behavior: "smooth" });
+  });
+
+  /* ---------- CSV (بيفتح في Excel بالعربي) ---------- */
+  $("csvBtn").addEventListener("click", function () {
+    var head = ["رقم الحجز", "الحالة", "الرحلة", "الميعاد", "الاسم", "الموبايل", "الإيميل", "الجنسية", "السن", "مسافر", "بالغين", "أطفال", "أعمار الأطفال", "الفندق", "ملاحظات", "السعر", "تاريخ الحجز"];
+    var rows = filtered().map(function (b) {
+      return [b.ref, STATUS[b.status] || b.status, b.destination, String(b.dateTime).replace("T", " "), b.name, b.phone, b.email, b.nationality, b.age,
+        TRAVEL[b.travelType] || b.category, b.adults, b.children, b.childrenAges, b.hotel, b.request, b.amount == null ? "" : b.amount, new Date(b.createdAt).toLocaleString("en-GB")];
+    });
+    var csv = [head].concat(rows).map(function (r) {
+      return r.map(function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+    }).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "aqua-trip-bookings-" + ymd(new Date()) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // تحديث تلقائي كل دقيقتين عشان الحجوزات الجديدة تظهر لوحدها
+  setInterval(function () { if (!$("dashView").hidden && !document.hidden) load("auto"); }, 120000);
+
+  // لينك الإعداد لمرة واحدة: admin#setup=KEY - بيدخّل صاحب الشركة ويفتحله يعمل اليوزر والباسورد
+  (async function start() {
+    var m = /[#&]setup=([a-f0-9]{32,128})/i.exec(location.hash);
+    if (!m) { load(); return; }
+    history.replaceState(null, "", location.pathname);
+    var r = await api("/admin/setup-login", "POST", { key: m[1] });
+    if (r.ok) {
+      setToken(r.data.token);
+      try { sessionStorage.setItem("aqAdminTab", "settings"); } catch (e) { /* ignore */ }
+      await load();
+      $("accUser").focus();
+      toast("أهلاً! اعمل اسم المستخدم والباسورد تحت واحفظ.");
+    } else {
+      load();
+      toast(r.data.error === "setup_used" ? "اللينك ده اتستخدم خلاص. ادخل باليوزر والباسورد." : "لينك الإعداد مش شغال.", true);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
