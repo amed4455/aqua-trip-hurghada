@@ -1,9 +1,14 @@
 // طبقة قاعدة البيانات - PostgreSQL (Supabase)
+const fs = require('fs');
+const path = require('path');
 const { Pool } = require('pg');
+
+// Supabase بيوقّع شهاداته بـ CA خاص بيه مش موجود في Node، فلازم نمرره عشان التحقق من الشهادة ينجح
+const supabaseCa = fs.readFileSync(path.join(__dirname, 'certs', 'supabase-prod-ca-2021.crt'), 'utf8');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: true },
+  ssl: { rejectUnauthorized: true, ca: supabaseCa },
 });
 
 // بينشئ الجداول أول مرة بس لو مش موجودة، من غير ما يلمس بيانات موجودة
