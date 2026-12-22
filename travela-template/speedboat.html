@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+        <meta charset="utf-8">
+        <title>Speedboat Trip in Hurghada - Aqua Trip Hurghada</title>
+        <link rel="icon" type="image/x-icon" href="favicon.ico">
+        <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png">
+        <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="" name="keywords">
+        <meta content="4 hours on the Red Sea in a speedboat just for your group: see dolphins, swim and snorkel, with a big fruit platter and hot and cold drinks. €270 for the whole boat, hotel pickup included." name="description">
+
+        <!-- Google Web Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+
+        <!-- Icon Font Stylesheet -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css"/>
+        <style>
+            /* RemixIcon has no fa-Nx size classes; keep the sizes this page already relies on */
+            .fa-2x { font-size: 2em; }
+            .fa-4x { font-size: 4em; }
+        </style>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+        <!-- Libraries Stylesheet -->
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.4/css/lightbox.min.css" rel="stylesheet">
+
+
+        <!-- Customized Bootstrap Stylesheet -->
+        <link href="css/bootstrap.min.css" rel="stylesheet">
+
+        <!-- Template Stylesheet -->
+        <link href="css/style.css" rel="stylesheet">
+        <link href="css/header.css" rel="stylesheet">
+    </head>
+
+    <body class="aq-offset">
+
+        <!-- Loader Start -->
+        <div id="spinner" class="show aq-loader" role="status" aria-label="Loading Aqua Trip Hurghada">
+            <img id="aqLoaderLogo" class="aq-loader-logo" alt="Aqua Trip Hurghada" width="160" height="221">
+            <span class="aq-loader-bar" aria-hidden="true"></span>
+        </div>
+        <script>
+            // شاشة التحميل: أنيميشن اللوجو بيشتغل مرة واحدة (1.4 ثانية)، ومبتختفيش غير لما الصفحة تفتح والأنيميشن يخلص
+            (function () {
+                var box = document.getElementById('spinner'), img = document.getElementById('aqLoaderLogo');
+                var FILE = 'img/logo-animation-sm.webp', ANIM_MS = 1450, started = 0, pageLoaded = false, done = false;
+                // كل مرة بنعمل رابط blob جديد من نفس الملف، فالمتصفح بيعتبرها صورة جديدة ويبدأ الأنيميشن من الأول
+                // حتى مع الريفريش، والملف نفسه بيتجاب من الكاش من غير ما يتحمل تاني
+                var blob = window.__aqLogoBlob = fetch(FILE).then(function (r) { if (!r.ok) throw r.status; return r.blob(); }).catch(function () { return null; });
+                function hide() {
+                    if (done) return;
+                    done = true;
+                    box.classList.remove('show');
+                    document.dispatchEvent(new Event('aq:loader-done'));
+                }
+                function check() { if (pageLoaded && started && Date.now() - started >= ANIM_MS) hide(); }
+                img.onload = function () { started = Date.now(); box.classList.add('is-ready'); setTimeout(check, ANIM_MS + 10); };
+                img.onerror = function () { started = 1; check(); };
+                blob.then(function (b) { img.src = b ? URL.createObjectURL(b) : FILE + '?r=' + Date.now(); });
+                window.addEventListener('load', function () { pageLoaded = true; check(); });
+                setTimeout(hide, 7000); // نت بطيء جداً: متعلقش الزائر
+            })();
+        </script>
+        <!-- Loader End -->
+
+        <!-- Navbar & Hero Start -->
+        <div class="container-fluid position-relative p-0">
+        <!-- Header Start -->
+        <header class="aq-header is-light" id="aq-header">
+            <div class="aq-topbar">
+                <div class="aq-h-wrap">
+                    <div class="aq-topbar-info">
+                        <a href="https://wa.me/201060300200" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg><span dir="ltr">+20 106 030 0200</span></a>
+                        <span class="aq-topbar-hours"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Daily, 9 AM – 9 PM</span></span>
+                        <a class="aq-topbar-loc" href="https://www.google.com/maps/search/?api=1&amp;query=New+Marina%2C+El+Mamsha+El+Seyahi%2C+Hurghada%2C+Egypt" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>New Marina, Hurghada</span></a>
+                    </div>
+                    <div class="aq-topbar-tools">
+                        <nav class="aq-social" aria-label="Social links">
+                            <a href="#" aria-label="Facebook"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8.5c0-.3.2-.5.5-.5Z"/></svg></a>
+                            <a href="#" aria-label="Instagram"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+                            <a href="#" aria-label="Booking.com"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><text x="3" y="18" font-family="Arial" font-weight="700" font-size="17" fill="currentColor">B.</text></svg></a>
+                            <a href="https://www.tripadvisor.com/Profile/aquatriphur96" target="_blank" rel="noopener" aria-label="TripAdvisor"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="13" r="4"/><circle cx="17" cy="13" r="4"/><circle cx="7" cy="13" r="1.2" fill="currentColor"/><circle cx="17" cy="13" r="1.2" fill="currentColor"/><path d="M3 9c5-3 13-3 18 0"/></svg></a>
+                        </nav>
+                        <span class="aq-sep" aria-hidden="true"></span>
+                        <label class="aq-sr" for="aq-lang">Language</label>
+                        <select class="aq-lang" id="aq-lang">
+                            <option value="en">🇬🇧 EN</option>
+                            <option value="es">🇪🇸 ES</option>
+                            <option value="ru">🇷🇺 RU</option>
+                            <option value="de">🇩🇪 DE</option>
+                            <option value="sk">🇸🇰 SK</option>
+                            <option value="pt">🇵🇹 PT</option>
+                            <option value="ar">🇪🇬 AR</option>
+                        </select>
+                        <span class="aq-sep aq-sep-acc" aria-hidden="true"></span>
+                        <div class="aq-account">
+                            <a class="aq-login" href="#" data-mh-action="register"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13-6.2M19 15v6M16 18h6"/></svg><span>Register</span></a>
+                            <a class="aq-login" href="#" data-mh-action="login"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Login</span></a>
+                            <a class="aq-login" href="#" data-mh-action="dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>My Dashboard</span></a>
+                        </div>
+                        <span class="aq-sep aq-sep-view" aria-hidden="true"></span>
+                        <div class="aq-view" role="group" aria-label="Preview mode">
+                            <button type="button" class="aq-view-btn" data-view="desktop" aria-pressed="true" title="Desktop view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="aq-sr">Desktop view</span></button>
+                            <button type="button" class="aq-view-btn" data-view="mobile" aria-pressed="false" title="Mobile view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span class="aq-sr">Mobile view</span></button>
+                            <span class="aq-view-thumb" aria-hidden="true"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="aq-mainbar">
+                <div class="aq-h-wrap">
+                    <a class="aq-logo" href="index.html" aria-label="Aqua Trip Hurghada home">
+                        <img data-src="img/logo-animation-sm.webp" class="aq-logo-img" alt="Aqua Trip Hurghada"><script>(function(){var i=document.currentScript.previousElementSibling,f=i.getAttribute('data-src');function set(b){i.src=b?URL.createObjectURL(b):f+'?r='+Date.now()}/* لوجو الهيدر بيبدأ الأنيميشن بعد ما شاشة التحميل تختفي */if(window.__aqLogoBlob){document.addEventListener('aq:loader-done',function(){window.__aqLogoBlob.then(set)},{once:true})}else set(null);})();</script>
+                    </a>
+
+                    <nav class="aq-nav" id="aq-nav" aria-label="Main">
+                        <div class="aq-drawer-head">
+                            <img src="img/logo.png" alt="Aqua Trip Hurghada">
+                            <button class="aq-close" id="aq-close" type="button" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                        </div>
+                        <ul>
+                            <li><a class="aq-nav-link" href="index.html">Home</a></li>
+                            <li><a class="aq-nav-link" href="about.html">About</a></li>
+                            <li><a class="aq-nav-link" href="services.html">Services</a></li>
+                            <li><a class="aq-nav-link" href="packages.html">Packages</a></li>
+                            <li><a class="aq-nav-link" href="blog.html">Blog</a></li>
+                            <li>
+                                <button class="aq-nav-link aq-drop is-current" type="button" aria-expanded="false" aria-controls="aq-pages">
+                                    Pages
+                                    <svg class="aq-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>
+                                </button>
+                                <ul class="aq-submenu" id="aq-pages">
+                                    <li><a href="tour.html" aria-current="page">Explore Tour</a></li>
+                                    <li><a href="booking.html">Travel Booking</a></li>
+                                    <li><a href="gallery.html">Our Gallery</a></li>
+                                    <li><a href="testimonial.html">Testimonial</a></li>
+                                </ul>
+                            </li>
+                            <li><a class="aq-nav-link" href="contact.html">Contact</a></li>
+                        </ul>
+
+                        <a class="aq-book" href="booking.html#book">Book Now</a>
+
+                        <div class="aq-drawer-foot">
+                            <div class="aq-drawer-account">
+                                <a href="#" data-mh-action="register">Register</a>
+                                <a href="#" data-mh-action="login">Login</a>
+                                <a href="#" data-mh-action="dashboard">My Dashboard</a>
+                            </div>
+                            <a href="https://wa.me/201060300200" target="_blank" rel="noopener" dir="ltr">+20 106 030 0200</a>
+                            <span>Daily, 9 AM – 9 PM</span>
+                        </div>
+                    </nav>
+
+                    <button class="aq-burger" id="aq-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="aq-nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+                </div>
+            </div>
+            <div class="aq-backdrop" id="aq-backdrop"></div>
+        </header>
+
+        <div class="aq-phone" id="aq-phone" role="dialog" aria-modal="true" aria-label="Mobile preview" hidden>
+            <div class="aq-phone-bar">
+                <span>Mobile preview</span>
+                <button type="button" class="aq-phone-close" id="aq-phone-close" aria-label="Back to desktop view"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="aq-phone-device">
+                <span class="aq-phone-notch" aria-hidden="true"></span>
+                <iframe id="aq-phone-frame" title="Site on a phone"></iframe>
+            </div>
+        </div>
+        <!-- Header End -->
+        </div>
+        <!-- Navbar & Hero End -->
+
+        <!-- Speedboat Details Start -->
+        <div class="container-fluid py-5" id="speedboat">
+            <div class="container py-5">
+                <div class="row g-5 align-items-center">
+                    <div class="col-lg-6">
+                        <div class="aqua-gallery-slider mx-auto mt-4 mt-lg-0" id="aquaGallerySlider">
+                            <div class="aqua-gallery-frame">
+                                <img src="img/speedboat-1.jpg" class="aqua-gallery-slide active" alt="Speedboat anchored in clear turquoise water off a Red Sea island">
+                                <img src="img/speedboat-2.jpg" class="aqua-gallery-slide" alt="Speedboat moored at a wooden jetty in shallow turquoise water" loading="lazy">
+                                <img src="img/speedboat-3.jpg" class="aqua-gallery-slide" alt="Guests snorkeling next to the speedboat over the reef" loading="lazy">
+                                <img src="img/speedboat-4.jpg" class="aqua-gallery-slide" alt="View from the back of the speedboat heading out across the Red Sea" loading="lazy">
+                                <div class="aqua-gallery-dots">
+                                    <span class="active"></span><span></span><span></span><span></span>
+                                </div>
+                                <button type="button" class="aqua-gallery-arrow aqua-gallery-prev" aria-label="Previous photo"><i class="ri-arrow-left-s-line"></i></button>
+                                <button type="button" class="aqua-gallery-arrow aqua-gallery-next" aria-label="Next photo"><i class="ri-arrow-right-s-line"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <h5 class="section-title px-3">Speedboat Trip 🚤</h5>
+                        <h1 class="mb-3">Your Own Speedboat on the Red Sea</h1>
+                        <p class="mb-4">Four hours on the Red Sea in a speedboat that's just for your group. See the dolphins, stop for swimming and snorkeling in clear turquoise water, and enjoy a big fruit platter with hot and cold drinks on board.</p>
+                        <ul class="sb-facts">
+                            <li><i class="ri-time-line" aria-hidden="true"></i><div><span>Duration</span><strong>4 hours</strong></div></li>
+                            <li><i class="ri-price-tag-3-line" aria-hidden="true"></i><div><span>Price</span><strong>€270 for the whole boat</strong></div></li>
+                            <li><i class="ri-eye-line" aria-hidden="true"></i><div><span>Dolphins</span><strong>See the dolphins on the trip</strong></div></li>
+                            <li><i class="ri-cup-line" aria-hidden="true"></i><div><span>On board</span><strong>A big fruit platter, hot and cold drinks</strong></div></li>
+                            <li><i class="ri-bus-line" aria-hidden="true"></i><div><span>Hotel pickup</span><strong>Included in Hurghada · +€15 per booking outside Hurghada</strong></div></li>
+                        </ul>
+                        <div class="d-flex flex-wrap gap-3">
+                            <a href="booking.html?destination=Speedboat%20Trip#book" class="btn btn-primary rounded-pill py-3 px-5">Book Now</a>
+                            <a href="https://wa.me/201060300200?text=Hi%2C%20I%27d%20like%20to%20book%20a%20speedboat%20trip" target="_blank" rel="noopener" class="btn btn-outline-primary rounded-pill py-3 px-4"><i class="ri-whatsapp-line me-2"></i>Ask on WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <style>
+            .sb-facts { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 12px; }
+            .sb-facts li { display: flex; align-items: flex-start; gap: 14px; background: #f4f9fa; border-radius: 14px; padding: 14px 16px; }
+            .sb-facts i { font-size: 22px; color: var(--bs-primary); line-height: 1; margin-top: 2px; }
+            .sb-facts span { display: block; font-size: 13px; color: #6c757d; }
+            .sb-facts strong { color: var(--bs-dark); font-weight: 600; }
+            .aqua-gallery-slider {
+                position: relative; width: 100%; max-width: 420px; aspect-ratio: 9 / 16; box-sizing: border-box;
+                border-radius: 24px; overflow: hidden; background: #fff;
+                padding-top: 64px;
+            }
+            .aqua-gallery-frame { position: relative; width: 100%; height: 100%; border-radius: 16px 16px 0 0; overflow: hidden; }
+            .aqua-gallery-slide {
+                position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+                opacity: 0; transition: opacity 1.2s ease-in-out;
+            }
+            .aqua-gallery-slide.active { opacity: 1; }
+            .aqua-gallery-dots {
+                position: absolute; bottom: 16px; left: 0; right: 0; z-index: 2;
+                display: flex; justify-content: center; gap: 6px;
+            }
+            .aqua-gallery-dots span {
+                width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.5); transition: background .3s;
+            }
+            .aqua-gallery-dots span.active { background: #fff; }
+            .aqua-gallery-arrow {
+                position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+                width: 40px; height: 40px; border-radius: 50%; border: none;
+                background: rgba(0,0,0,.35); color: #fff; display: flex; align-items: center; justify-content: center;
+                cursor: pointer; transition: background .2s;
+            }
+            .aqua-gallery-arrow:hover { background: rgba(0,0,0,.55); }
+            .aqua-gallery-prev { left: 12px; }
+            .aqua-gallery-next { right: 12px; }
+        </style>
+        <script>
+            (function () {
+                var slider = document.getElementById('aquaGallerySlider');
+                var slides = slider.querySelectorAll('.aqua-gallery-slide');
+                var dots = slider.querySelectorAll('.aqua-gallery-dots span');
+                var idx = 0;
+                if (!slides.length) return;
+                function goTo(newIdx) {
+                    slides[idx].classList.remove('active');
+                    dots[idx].classList.remove('active');
+                    idx = (newIdx + slides.length) % slides.length;
+                    slides[idx].classList.add('active');
+                    dots[idx].classList.add('active');
+                }
+                var timer = setInterval(function () { goTo(idx + 1); }, 3000);
+                function restart() {
+                    clearInterval(timer);
+                    timer = setInterval(function () { goTo(idx + 1); }, 3000);
+                }
+                slider.querySelector('.aqua-gallery-prev').addEventListener('click', function () { goTo(idx - 1); restart(); });
+                slider.querySelector('.aqua-gallery-next').addEventListener('click', function () { goTo(idx + 1); restart(); });
+            })();
+        </script>
+        <!-- Speedboat Details End -->
+
+        <!-- Footer Start -->
+        <div class="container-fluid footer py-5">
+            <div class="container py-5">
+                <div class="row g-5">
+                    <div class="col-md-6 col-lg-6 col-xl-3">
+                        <div class="footer-item d-flex flex-column">
+                            <h4 class="mb-4 text-white">Get In Touch</h4>
+                            <a href="https://www.google.com/maps/search/?api=1&query=New+Marina%2C+El+Mamsha+El+Seyahi%2C+Hurghada%2C+Egypt" target="_blank" rel="noopener"><i class="ri-home-fill me-2"></i> New Marina, El Mamsha El Seyahi, Hurghada, Egypt</a>
+                            <a href="mailto:aquatriphurghada@outlook.com"><i class="ri-mail-fill me-2"></i> aquatriphurghada@outlook.com</a>
+                            <a href="https://wa.me/201008933302" target="_blank" rel="noopener"><i class="ri-whatsapp-fill me-2"></i> +20 100 893 3302</a>
+                            <a href="https://wa.me/201060300200" target="_blank" rel="noopener"><i class="ri-whatsapp-fill me-2"></i> +20 106 030 0200</a>
+                            <a href="https://wa.me/201091960096" target="_blank" rel="noopener" class="mb-3"><i class="ri-whatsapp-fill me-2"></i> +20 109 196 0096</a>
+                            <div class="d-flex align-items-center">
+                                <i class="ri-share-fill fa-2x text-white me-2"></i>
+                                <a class="btn-square btn btn-primary rounded-circle mx-1" href=""><i class="ri-facebook-fill"></i></a>
+                                <a class="btn-square btn btn-primary rounded-circle mx-1" href=""><i class="ri-instagram-fill"></i></a>
+                                <a class="btn-square btn btn-primary rounded-circle mx-1" href="" title="Booking.com"><b>B.</b></a>
+                                <a class="btn-square btn btn-primary rounded-circle mx-1" href="https://www.tripadvisor.com/Profile/aquatriphur96" target="_blank" rel="noopener" title="TripAdvisor"><img src="img/tripadvisor-owl.png" alt="TripAdvisor" style="width:20px;height:20px;flex:none;max-width:none;object-fit:contain;"></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-6 col-xl-3">
+                        <div class="footer-item d-flex flex-column">
+                            <h4 class="mb-4 text-white">Company</h4>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> About</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Careers</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Press</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Gift Cards</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Magazine</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-6 col-xl-3">
+                        <div class="footer-item d-flex flex-column">
+                            <h4 class="mb-4 text-white">Support</h4>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Contact</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Legal Notice</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Privacy Policy</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Terms and Conditions</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Sitemap</a>
+                            <a href=""><i class="ri-arrow-right-s-fill me-2"></i> Cookie policy</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-6 col-xl-3">
+                        <div class="footer-item">
+                            <h4 class="text-white mb-3">Payments</h4>
+                            <div class="footer-bank-card">
+                                <a href="https://wa.me/201060300200?text=Hi!%20I'd%20like%20to%20book%20a%20tour%20and%20pay%20in%20cash." target="_blank" rel="noopener" class="pay-cash" title="Pay in cash - message us on WhatsApp" aria-label="Pay in cash">
+                                    <span class="pay-cash-icon">
+                                        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="8" width="28" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="16" r="1.3" fill="currentColor"/><circle cx="25" cy="16" r="1.3" fill="currentColor"/></svg>
+                                    </span>
+                                    <span class="pay-cash-text"><strong>Cash</strong><small>Pay on arrival</small></span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Footer End -->
+
+        <!-- Copyright Start -->
+        <div class="container-fluid copyright text-body py-4">
+            <div class="container">
+                <div class="row g-4 align-items-center justify-content-center">
+                    <div class="col-12 text-center">
+                        <i class="ri-copyright-fill me-2"></i><a class="text-white" href="index.html">Aqua Trip Hurghada</a>, All rights reserved.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Copyright End -->
+
+        <!-- Device Preview Overlay -->
+
+        <!-- WhatsApp Float -->
+        <a href="https://wa.me/201060300200" target="_blank" rel="noopener" class="whatsapp-float" id="waToggle" aria-label="Chat on WhatsApp" aria-haspopup="dialog" aria-expanded="false" aria-controls="waPanel"><i class="ri-whatsapp-fill"></i></a>
+        <div class="wa-panel" id="waPanel" role="dialog" aria-labelledby="waPanelTitle" hidden>
+            <div class="wa-panel-head">
+                <span class="wa-panel-logo" aria-hidden="true"><i class="ri-whatsapp-fill"></i></span>
+                <div class="wa-panel-heading">
+                    <h5 id="waPanelTitle">Chat with us on WhatsApp</h5>
+                    <p>Who would you like to talk to?</p>
+                </div>
+                <button type="button" class="wa-panel-close" data-wa-close aria-label="Close"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="wa-panel-body">
+                <a class="wa-option" href="https://wa.me/201060300200?text=Hi%20Aqua%20Trip!%20I%27d%20like%20to%20ask%20about%20a%20trip." target="_blank" rel="noopener">
+                    <span class="wa-option-icon" aria-hidden="true"><i class="ri-customer-service-2-fill"></i></span>
+                    <span class="wa-option-text">
+                        <b>Bookings &amp; Customer Service</b>
+                        <span>Book a trip, prices, pickup times and questions</span>
+                        <small dir="ltr">+20 106 030 0200</small>
+                    </span>
+                    <i class="ri-arrow-right-s-line wa-option-arrow" aria-hidden="true"></i>
+                </a>
+                <a class="wa-option wa-option-feedback" href="https://wa.me/201008933302?text=Hi%20Aqua%20Trip%2C%20I%27d%20like%20to%20share%20a%20complaint%20or%20suggestion%3A%20" target="_blank" rel="noopener">
+                    <span class="wa-option-icon" aria-hidden="true"><i class="ri-feedback-fill"></i></span>
+                    <span class="wa-option-text">
+                        <b>Complaints &amp; Suggestions</b>
+                        <span>Tell us what went wrong or how we can do better</span>
+                        <small dir="ltr">+20 100 893 3302</small>
+                    </span>
+                    <i class="ri-arrow-right-s-line wa-option-arrow" aria-hidden="true"></i>
+                </a>
+            </div>
+            <p class="wa-panel-foot"><i class="ri-lock-line" aria-hidden="true"></i> Opens a chat in WhatsApp</p>
+        </div>
+
+        <!-- Back to Top -->
+        <a href="#" class="btn btn-primary btn-primary-outline-0 btn-md-square back-to-top"><i class="ri-arrow-up-line"></i></a>
+
+
+        <!-- JavaScript Libraries -->
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="lib/easing/easing.min.js"></script>
+        <script src="lib/waypoints/waypoints.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.4/js/lightbox.min.js"></script>
+
+
+        <!-- Template Javascript -->
+        <script src="js/main.js"></script>
+        <script src="js/header.js"></script>
+        <script src="js/enhancements.js"></script>
+        <script src="js/account.js"></script>
+        <script src="js/whatsapp.js"></script>
+    </body>
+
+</html>

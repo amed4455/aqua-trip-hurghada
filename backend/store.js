@@ -56,6 +56,22 @@ async function init() {
       created_at TIMESTAMP NOT NULL
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id CHAR(36) PRIMARY KEY,
+      name VARCHAR(60) NOT NULL,
+      country VARCHAR(60) NULL,
+      rating INT NOT NULL,
+      trip VARCHAR(20) NOT NULL,
+      text TEXT NOT NULL,
+      source VARCHAR(20) NOT NULL DEFAULT 'Website',
+      source_url VARCHAR(300) NULL,
+      date_label VARCHAR(20) NULL,
+      reply TEXT NULL,
+      status VARCHAR(10) NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMP NOT NULL
+    )
+  `);
 }
 
 let readyPromise = init();
@@ -217,5 +233,36 @@ module.exports = {
       status: r.status,
       createdAt: r.created_at,
     }));
+  },
+
+  // الريفيوهات المنشورة بس، الأحدث الأول. created_at متخزن UTC من غير timezone، فبنحدده هنا عشان الوقت يطلع صح على أي جهاز
+  async getReviews() {
+    const { rows } = await pool.query(
+      `SELECT *, created_at AT TIME ZONE 'UTC' AS created_at_utc
+       FROM reviews WHERE status = $1 ORDER BY created_at DESC`,
+      ['approved']
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      country: r.country || '',
+      rating: r.rating,
+      trip: r.trip || '',
+      text: r.text,
+      source: r.source || '',
+      sourceUrl: r.source_url || '',
+      dateLabel: r.date_label || '',
+      reply: r.reply || '',
+      createdAt: r.created_at_utc,
+    }));
+  },
+
+  // بيتسجل pending ومش بيظهر في الموقع غير لما يتراجع ويبقى approved. الوقت بيتبعت نص UTC زي باقي الصفوف
+  async addReview(review) {
+    await pool.query(
+      `INSERT INTO reviews (id, name, country, rating, trip, text, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7)`,
+      [review.id, review.name, review.country || null, review.rating, review.trip, review.text, review.createdAt]
+    );
   },
 };

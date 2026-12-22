@@ -118,6 +118,13 @@
         ["Mobile preview", "Vista Móvil", "Просмотр На Телефоне", "Mobile-Vorschau", "Náhľad Na Mobile", "Visualização Mobile", "معاينة الموبايل"],
         ["Close preview", "Cerrar Vista Previa", "Закрыть Просмотр", "Vorschau Schließen", "Zavrieť Náhľad", "Fechar Visualização", "إغلاق المعاينة"],
         ["Chat on WhatsApp", "Chatear por WhatsApp", "Написать В WhatsApp", "Auf WhatsApp Chatten", "Napíšte Cez WhatsApp", "Conversar No WhatsApp", "تواصل عبر واتساب"],
+        ["Chat with us on WhatsApp", "Chatea con nosotros por WhatsApp", "Напишите нам в WhatsApp", "Schreiben Sie uns auf WhatsApp", "Napíšte nám cez WhatsApp", "Fale conosco no WhatsApp", "كلمنا على واتساب"],
+        ["Who would you like to talk to?", "¿Con quién te gustaría hablar?", "С кем вы хотите связаться?", "Mit wem möchten Sie sprechen?", "S kým chcete hovoriť?", "Com quem você gostaria de falar?", "تحب تكلم مين؟"],
+        ["Bookings & Customer Service", "Reservas y Atención al Cliente", "Бронирование и обслуживание клиентов", "Buchungen & Kundenservice", "Rezervácie a zákaznícky servis", "Reservas e Atendimento ao Cliente", "الحجز وخدمة العملاء"],
+        ["Book a trip, prices, pickup times and questions", "Reservas, precios, horarios de recogida y preguntas", "Бронирование, цены, время трансфера и вопросы", "Buchung, Preise, Abholzeiten und Fragen", "Rezervácia, ceny, časy vyzdvihnutia a otázky", "Reservas, preços, horários de busca e dúvidas", "احجز رحلة، الأسعار، مواعيد التوصيل والاستفسارات"],
+        ["Complaints & Suggestions", "Quejas y Sugerencias", "Жалобы и предложения", "Beschwerden & Vorschläge", "Sťažnosti a návrhy", "Reclamações e Sugestões", "الشكاوى والمقترحات"],
+        ["Tell us what went wrong or how we can do better", "Cuéntanos qué salió mal o cómo podemos mejorar", "Расскажите, что пошло не так или как нам стать лучше", "Sagen Sie uns, was schiefging oder was wir besser machen können", "Povedzte nám, čo sa pokazilo alebo čo môžeme zlepšiť", "Conte o que deu errado ou como podemos melhorar", "قولنا إيه اللي ماعجبكش أو إزاي نبقى أحسن"],
+        ["Opens a chat in WhatsApp", "Abre un chat en WhatsApp", "Откроется чат в WhatsApp", "Öffnet einen Chat in WhatsApp", "Otvorí chat vo WhatsApp", "Abre uma conversa no WhatsApp", "هيفتحلك محادثة على واتساب"],
 
         ["My Bookings", "Mis Reservas", "Мои бронирования", "Meine Buchungen", "Moje rezervácie", "Minhas Reservas", "حجوزاتي"],
         ["Phone number", "Número de teléfono", "Номер телефона", "Telefonnummer", "Telefónne číslo", "Número de telefone", "رقم الهاتف"],
@@ -147,7 +154,43 @@
         ["Booking number", "Número de reserva", "Номер бронирования", "Buchungsnummer", "Číslo rezervácie", "Número da reserva", "رقم الحجز"],
         ["Book a tour", "Reservar un tour", "Забронировать тур", "Tour buchen", "Rezervovať zájazd", "Reservar um passeio", "احجز رحلة"],
         ["Please choose a future date and time.", "Elige una fecha y hora futuras.", "Выберите будущие дату и время.", "Bitte wählen Sie ein zukünftiges Datum und eine Uhrzeit.", "Vyberte budúci dátum a čas.", "Escolha uma data e hora futuras.", "اختار تاريخ ووقت في المستقبل."],
-        ["Please choose a destination.", "Elige un destino.", "Выберите направление.", "Bitte wählen Sie ein Reiseziel.", "Vyberte destináciu.", "Escolha um destino.", "اختار الوجهة."]
+        ["Please choose a destination.", "Elige un destino.", "Выберите направление.", "Bitte wählen Sie ein Reiseziel.", "Vyberte destináciu.", "Escolha um destino.", "اختار الوجهة."],
+
+        ["Phone (WhatsApp)", "Teléfono (WhatsApp)", "Телефон (WhatsApp)", "Telefon (WhatsApp)", "Telefón (WhatsApp)", "Telefone (WhatsApp)", "الموبايل (واتساب)"],
+        ["Nationality", "Nacionalidad", "Гражданство", "Nationalität", "Národnosť", "Nacionalidade", "الجنسية"],
+        ["Your Age", "Tu Edad", "Ваш возраст", "Ihr Alter", "Váš vek", "Sua Idade", "سنك"],
+        ["Travelling as", "Viajas", "Вы путешествуете", "Sie reisen", "Cestujete", "Você viaja", "مسافر مع مين"],
+        ["Alone", "Solo", "Один", "Allein", "Sám", "Sozinho", "لوحدي"],
+        ["Couple", "En pareja", "Пара", "Als Paar", "Pár", "Casal", "زوجين"],
+        ["Family", "En familia", "С семьёй", "Mit Familie", "Rodina", "Família", "مع العيلة"],
+        ["Friends / group", "Amigos / grupo", "Друзья / группа", "Freunde / Gruppe", "Priatelia / skupina", "Amigos / grupo", "أصحاب / مجموعة"],
+        ["Adults", "Adultos", "Взрослые", "Erwachsene", "Dospelí", "Adultos", "بالغين"],
+        ["Children", "Niños", "Дети", "Kinder", "Deti", "Crianças", "أطفال"],
+        ["Children's ages (e.g. 4, 9)", "Edades de los niños (ej. 4, 9)", "Возраст детей (напр. 4, 9)", "Alter der Kinder (z. B. 4, 9)", "Vek detí (napr. 4, 9)", "Idades das crianças (ex. 4, 9)", "أعمار الأطفال (مثال: 4، 9)"],
+        ["Hotel / pickup location", "Hotel / lugar de recogida", "Отель / место встречи", "Hotel / Abholort", "Hotel / miesto vyzdvihnutia", "Hotel / local de busca", "الفندق / مكان التوصيل"],
+        ["Please enter your name.", "Escribe tu nombre.", "Введите ваше имя.", "Bitte geben Sie Ihren Namen ein.", "Zadajte svoje meno.", "Digite seu nome.", "اكتب اسمك."],
+        ["Please enter your phone number with country code.", "Escribe tu teléfono con el código de país.", "Введите номер телефона с кодом страны.", "Bitte geben Sie Ihre Telefonnummer mit Ländervorwahl ein.", "Zadajte telefónne číslo s predvoľbou krajiny.", "Digite seu telefone com o código do país.", "اكتب رقم موبايلك بكود الدولة."],
+        ["Please enter your nationality.", "Escribe tu nacionalidad.", "Укажите гражданство.", "Bitte geben Sie Ihre Nationalität ein.", "Zadajte svoju národnosť.", "Digite sua nacionalidade.", "اكتب جنسيتك."],
+        ["Please enter your age.", "Escribe tu edad.", "Укажите ваш возраст.", "Bitte geben Sie Ihr Alter ein.", "Zadajte svoj vek.", "Digite sua idade.", "اكتب سنك."],
+        ["Please tell us who you are travelling with.", "Dinos con quién viajas.", "Укажите, с кем вы путешествуете.", "Bitte sagen Sie uns, mit wem Sie reisen.", "Povedzte nám, s kým cestujete.", "Diga com quem você viaja.", "قولنا مسافر مع مين."],
+        ["Send us your booking on WhatsApp so we can arrange your pickup faster.", "Envíanos tu reserva por WhatsApp para organizar tu recogida más rápido.", "Отправьте бронь в WhatsApp, чтобы мы быстрее организовали трансфер.", "Senden Sie uns Ihre Buchung per WhatsApp, damit wir Ihre Abholung schneller planen können.", "Pošlite nám rezerváciu cez WhatsApp, aby sme rýchlejšie zariadili vyzdvihnutie.", "Envie sua reserva pelo WhatsApp para organizarmos sua busca mais rápido.", "ابعتلنا حجزك على واتساب عشان نرتب ميعاد التوصيل أسرع."],
+        ["Hurghada · Red Sea", "Hurghada · Mar Rojo", "Хургада · Красное море", "Hurghada · Rotes Meer", "Hurghada · Červené more", "Hurghada · Mar Vermelho", "الغردقة · البحر الأحمر"],
+        ["Explore the Red Sea With Us", "Explora el Mar Rojo con nosotros", "Откройте Красное море вместе с нами", "Entdecke das Rote Meer mit uns", "Objavte s nami Červené more", "Explore o Mar Vermelho conosco", "استكشف البحر الأحمر معانا"],
+        ["Orange Bay, Hula Hula and speedboat trips from Hurghada, with pickup from your hotel and easy booking on WhatsApp.", "Excursiones a Orange Bay, Hula Hula y en lancha rápida desde Hurghada, con recogida en tu hotel y reserva fácil por WhatsApp.", "Поездки на Orange Bay, Hula Hula и на скоростном катере из Хургады, с трансфером из отеля и простым бронированием в WhatsApp.", "Ausflüge nach Orange Bay, Hula Hula und Speedboot-Touren ab Hurghada, mit Abholung vom Hotel und einfacher Buchung per WhatsApp.", "Výlety na Orange Bay, Hula Hula a rýchlym člnom z Hurghady, s vyzdvihnutím v hoteli a jednoduchou rezerváciou cez WhatsApp.", "Passeios a Orange Bay, Hula Hula e de lancha rápida a partir de Hurghada, com busca no seu hotel e reserva fácil pelo WhatsApp.", "رحلات أورانج باي وهولا هولا والسبيد بوت من الغردقة، مع توصيل من الفندق وحجز سهل على واتساب."],
+        ["Find Your Perfect Day Trip", "Encuentra tu excursión perfecta", "Найдите идеальную поездку", "Finde deinen perfekten Tagesausflug", "Nájdite si ideálny výlet", "Encontre o passeio perfeito", "اختار رحلتك المثالية"],
+        ["Orange Bay, Hula Hula Beach Island or a speedboat trip. Pick your trip and book it in a few minutes.", "Orange Bay, Hula Hula Beach Island o una excursión en lancha rápida. Elige tu excursión y resérvala en pocos minutos.", "Orange Bay, Hula Hula Beach Island или поездка на скоростном катере. Выберите поездку и забронируйте её за пару минут.", "Orange Bay, Hula Hula Beach Island oder eine Speedboot-Tour. Wähle deinen Ausflug und buche ihn in wenigen Minuten.", "Orange Bay, Hula Hula Beach Island alebo výlet rýchlym člnom. Vyberte si výlet a rezervujte ho za pár minút.", "Orange Bay, Hula Hula Beach Island ou um passeio de lancha rápida. Escolha seu passeio e reserve em poucos minutos.", "أورانج باي، أو جزيرة هولا هولا، أو رحلة سبيد بوت. اختار رحلتك واحجزها في دقايق."],
+        ["Where Do You Want to Go?", "¿A dónde quieres ir?", "Куда хотите поехать?", "Wohin möchtest du?", "Kam chcete ísť?", "Para onde você quer ir?", "عايز تروح فين؟"],
+        ["Send us your hotel and your date, and we will take care of the rest, from pickup to your day on the water.", "Envíanos tu hotel y la fecha, y nosotros nos encargamos del resto, desde la recogida hasta tu día en el mar.", "Напишите нам отель и дату, а обо всём остальном позаботимся мы, от трансфера до вашего дня на море.", "Schick uns dein Hotel und dein Datum, und wir kümmern uns um den Rest, von der Abholung bis zu deinem Tag auf dem Wasser.", "Pošlite nám hotel a dátum a o zvyšok sa postaráme my, od vyzdvihnutia až po váš deň na mori.", "Envie o seu hotel e a data, e nós cuidamos do resto, da busca até o seu dia no mar.", "ابعتلنا اسم الفندق والميعاد، واحنا هنظبط الباقي، من التوصيل لحد يومك في البحر."],
+        ["Eg: Orange Bay, Hula Hula, Speedboat...", "Ej: Orange Bay, Hula Hula, lancha rápida...", "Напр.: Orange Bay, Hula Hula, скоростной катер...", "Z. B.: Orange Bay, Hula Hula, Speedboot...", "Napr.: Orange Bay, Hula Hula, rýchly čln...", "Ex: Orange Bay, Hula Hula, lancha rápida...", "مثال: أورانج باي، هولا هولا، سبيد بوت..."],
+        ["Discover Tours","Ver excursiones", "Смотреть туры", "Touren ansehen", "Pozrieť výlety", "Ver passeios", "شوف الرحلات"],
+        ["Tips and stories from our trips around Hurghada and the Red Sea: what to pack, which island to pick and how to plan your day at sea.", "Consejos e historias de nuestras excursiones por Hurghada y el Mar Rojo: qué llevar, qué isla elegir y cómo planear tu día en el mar.", "Советы и истории о наших поездках по Хургаде и Красному морю: что взять с собой, какой остров выбрать и как спланировать день на море.", "Tipps und Geschichten von unseren Ausflügen rund um Hurghada und das Rote Meer: was du einpacken solltest, welche Insel du wählst und wie du deinen Tag auf See planst.", "Tipy a príbehy z našich výletov po Hurghade a Červenom mori: čo si zbaliť, ktorý ostrov si vybrať a ako si naplánovať deň na mori.", "Dicas e histórias dos nossos passeios por Hurghada e pelo Mar Vermelho: o que levar, qual ilha escolher e como planejar o seu dia no mar.", "نصايح وحكايات من رحلاتنا في الغردقة والبحر الأحمر: تاخد معاك إيه، تختار أنهي جزيرة، وإزاي تخطط ليومك في البحر."],
+        ["Daily, 9 AM – 9 PM","Todos los días, 9:00 – 21:00", "Ежедневно, 9:00 – 21:00", "Täglich, 9 – 21 Uhr", "Denne, 9:00 – 21:00", "Todos os dias, 9h – 21h", "يومياً من 9 الصبح لـ 9 بالليل"],
+        ["Booking received!","¡Reserva recibida!", "Бронирование получено!", "Buchung erhalten!", "Rezervácia prijatá!", "Reserva recebida!", "وصلنا حجزك!"],
+        ["Awaiting confirmation", "Pendiente de confirmación", "Ожидает подтверждения", "Wartet auf Bestätigung", "Čaká na potvrdenie", "Aguardando confirmação", "في انتظار التأكيد"],
+        ["Confirmed", "Confirmada", "Подтверждено", "Bestätigt", "Potvrdená", "Confirmada", "مؤكد"],
+        ["Completed", "Completada", "Завершено", "Abgeschlossen", "Dokončená", "Concluída", "اتنفذ"],
+        ["Cancelled", "Cancelada", "Отменено", "Storniert", "Zrušená", "Cancelada", "ملغي"],
+        ["Send booking on WhatsApp","Enviar reserva por WhatsApp", "Отправить бронь в WhatsApp", "Buchung per WhatsApp senden", "Poslať rezerváciu cez WhatsApp", "Enviar reserva pelo WhatsApp", "ابعت الحجز على واتساب"]
     ];
 
     var LANG_ORDER = ["en", "es", "ru", "de", "sk", "pt", "ar"];
@@ -204,7 +247,7 @@
     }
 
     var LTR_HREF = "css/bootstrap.min.css";
-    var RTL_HREF = "https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.rtl.min.css";
+    var RTL_HREF = "css/bootstrap.rtl.min.css"; // نسخة RTL من نفس Bootstrap بتاع الموقع (نفس الألوان) - اتعملت بـ rtlcss
 
     function toggleBootstrapRTL(isRTL) {
         var link = document.querySelector('link[href="' + LTR_HREF + '"], link[href="' + RTL_HREF + '"]');
@@ -247,6 +290,13 @@
         try { saved = localStorage.getItem(LANG_KEY) || "en"; } catch (e) { /* ignore */ }
         applyLanguage(saved);
 
+        // قائمة اللغات في الهيدر الجديد
+        var select = document.getElementById("aq-lang");
+        if (select) {
+            select.value = currentLang;
+            select.addEventListener("change", function () { applyLanguage(select.value); });
+        }
+
         var switcher = document.getElementById("langSwitcher");
         var current = document.getElementById("langCurrent");
         var menu = document.getElementById("langMenu");
@@ -277,46 +327,11 @@
         });
     }
 
-    /* ---------- Desktop / Mobile device preview ---------- */
-    function initDevicePreview() {
-        var btnDesktop = document.getElementById("btnDesktop");
-        var btnMobile = document.getElementById("btnMobile");
-        var overlay = document.getElementById("deviceOverlay");
-        var frame = document.getElementById("deviceFrame");
-        var closeBtn = document.getElementById("deviceClose");
-        if (!overlay || !frame) return;
-
-        function open() {
-            frame.src = location.href.split("#")[0];
-            overlay.classList.add("open");
-            document.body.classList.add("device-preview-open");
-            document.body.style.overflow = "hidden";
-            if (btnMobile) { btnMobile.classList.add("active"); btnMobile.setAttribute("aria-pressed", "true"); }
-            if (btnDesktop) { btnDesktop.classList.remove("active"); btnDesktop.setAttribute("aria-pressed", "false"); }
-        }
-        function close() {
-            overlay.classList.remove("open");
-            document.body.classList.remove("device-preview-open");
-            frame.src = "about:blank";
-            document.body.style.overflow = "";
-            if (btnDesktop) { btnDesktop.classList.add("active"); btnDesktop.setAttribute("aria-pressed", "true"); }
-            if (btnMobile) { btnMobile.classList.remove("active"); btnMobile.setAttribute("aria-pressed", "false"); }
-        }
-        if (btnMobile) btnMobile.addEventListener("click", open);
-        if (btnDesktop) btnDesktop.addEventListener("click", close);
-        if (closeBtn) closeBtn.addEventListener("click", close);
-        overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && overlay.classList.contains("open")) close();
-        });
-    }
-
     // ملحوظة: تشغيل أنيميشن اللوجو من الأول في كل تحميل صفحة (حل مشكلة كاش
     // الموبايل) بقى بيتم فورًا جوه الصفحة نفسها (سكريبت صغير بعد الـ<img>
     // مباشرة)، مش هنا، عشان ميعملش تحميل مزدوج (فلاش يختفي ويظهر تاني).
 
     document.addEventListener("DOMContentLoaded", function () {
         initLanguage();
-        initDevicePreview();
     });
 })();

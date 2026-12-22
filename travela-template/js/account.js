@@ -15,9 +15,8 @@
     // نفس الخيارات الموجودة في select الوجهة بصفحة الحجز (booking.html#select1)
     var DESTINATIONS = [
         { value: "Orange Bay", keywords: ["orange", "orange bay"] },
-        { value: "Giftun Island", keywords: ["giftun", "giftun island", "island"] },
         { value: "Hula Hula Beach Island", keywords: ["hula", "hula hula", "beach"] },
-        { value: "Dolphin & Snorkeling Trip", keywords: ["dolphin", "snorkel", "snorkeling", "snorkelling"] },
+        { value: "Speedboat Trip", keywords: ["speed", "speedboat", "speed boat", "boat"] },
     ];
 
     function matchDestination(query) {
@@ -302,6 +301,8 @@
         if (tab === "profile") renderProfile(body); else renderBookings(body);
     }
 
+    var STATUS_LABELS = { pending: "Awaiting confirmation", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
+
     async function renderBookings(body) {
         var r = await api("/bookings");
         if (!modal.contains(body)) return;
@@ -316,11 +317,17 @@
         r.data.bookings.forEach(function (b) {
             var when = new Date(b.dateTime);
             var whenText = isNaN(when) ? b.dateTime : when.toLocaleString(window.MH_LANG ? window.MH_LANG() : undefined, { dateStyle: "medium", timeStyle: "short" });
+            var people = t("Adults") + ": " + b.adults + " · " + t("Children") + ": " + b.children;
+            var status = STATUS_LABELS[b.status] || STATUS_LABELS.pending;
             var card = el("div", { class: "mh-booking" }, [
-                el("div", { class: "mh-ref", text: t("Booking number") + ": " + b.ref }),
+                el("div", { class: "mh-ref" }, [
+                    t("Booking number") + ": " + b.ref + " ",
+                    el("span", { class: "mh-status mh-status-" + b.status, text: t(status) }),
+                ]),
                 el("div", { class: "fw-bold", text: b.destination }),
-                el("div", { class: "mh-meta", text: whenText + " · " + t("Persons") + ": " + b.persons }),
+                el("div", { class: "mh-meta", text: whenText + " · " + people }),
             ]);
+            if (b.hotel) card.appendChild(el("div", { class: "mh-meta", text: t("Hotel / pickup location") + ": " + b.hotel }));
             if (b.request) card.appendChild(el("div", { class: "mh-meta", text: b.request }));
             body.appendChild(card);
         });
@@ -361,14 +368,43 @@
     }
 
     /* ---------- Booking confirmation ---------- */
+    // رقم واتساب الحجز وخدمة العملاء (نفس رقم "Bookings & Customer Service" في زرار الواتساب العايم)
+    var BOOKING_WHATSAPP = "201060300200";
+    var TRAVEL_TYPE_EN = { alone: "Alone", couple: "Couple", family: "Family", friends: "Friends / group" };
+
+    function bookingWhatsAppText(b) {
+        var lines = [
+            "Hi Aqua Trip! Here are my booking details:",
+            "Booking number: " + b.ref,
+            "Name: " + b.name,
+            "Phone: " + b.phone,
+            "Nationality: " + b.nationality,
+            "Age: " + b.age,
+            "Travelling as: " + (TRAVEL_TYPE_EN[b.travelType] || b.travelType),
+            "Adults: " + b.adults,
+            "Children: " + b.children + (b.children && b.childrenAges ? " (ages: " + b.childrenAges + ")" : ""),
+            "Trip: " + b.destination,
+            "Date: " + String(b.dateTime).replace("T", " "),
+            "Hotel / pickup: " + (b.hotel || "-"),
+        ];
+        if (b.request) lines.push("Special request: " + b.request);
+        return lines.join("\n");
+    }
+
     function showBookingDone(booking, emailSent) {
         openModal(false);
         modal.textContent = "";
         modal.appendChild(closeButton());
-        modal.appendChild(el("h4", { class: "mh-title", text: t("Booking confirmed!") }));
+        modal.appendChild(el("h4", { class: "mh-title", text: t("Booking received!") }));
         modal.appendChild(el("p", { class: "mh-sub", text: t("Your booking number is") }));
         modal.appendChild(el("div", { class: "mh-code-big", text: booking.ref }));
         if (emailSent) modal.appendChild(el("p", { class: "mh-sub text-center", text: t("We also emailed it to you.") }));
+        modal.appendChild(el("p", { class: "mh-sub text-center", text: t("Send us your booking on WhatsApp so we can arrange your pickup faster.") }));
+        modal.appendChild(el("a", {
+            class: "btn w-100 py-2 mh-wa-send",
+            href: "https://wa.me/" + BOOKING_WHATSAPP + "?text=" + encodeURIComponent(bookingWhatsAppText(booking)),
+            target: "_blank", rel: "noopener",
+        }, [el("i", { class: "ri-whatsapp-fill me-2" }), t("Send booking on WhatsApp")]));
         modal.appendChild(el("div", { class: "d-flex gap-2 justify-content-center mt-3" }, [
             el("button", { type: "button", class: "btn btn-primary", text: t("My Bookings"), onclick: function () { showDashboard("bookings"); } }),
             el("button", { type: "button", class: "btn btn-outline-primary", text: t("Close"), onclick: closeModal }),
@@ -378,24 +414,14 @@
     /* ---------- Top bar (Register / Login / My Dashboard) ---------- */
     function updateAccountUI() {
         var loggedIn = !!state.token;
-        var reg = document.getElementById("mhRegister");
-        var log = document.getElementById("mhLogin");
-        if (reg) reg.style.display = loggedIn ? "none" : "";
-        if (log) log.style.display = loggedIn ? "none" : "";
-
-        var toggle = document.getElementById("mhDashToggle");
-        if (toggle) {
-            var holder = toggle.closest(".dropdown");
-            var label = document.getElementById("mhUserLabel");
-            if (loggedIn && !label && holder) {
-                label = el("small", { id: "mhUserLabel", class: "me-3 text-light" });
-                holder.parentNode.insertBefore(label, holder);
-            }
-            if (label) {
-                label.style.display = loggedIn ? "" : "none";
-                if (loggedIn) label.textContent = state.user.name || state.user.email;
-            }
-        }
+        // Register/Login بيختفوا بعد الدخول، و"My Dashboard" بيفضل (في الهيدر وفي قائمة الموبايل)
+        document.querySelectorAll('[data-mh-action="register"], [data-mh-action="login"]').forEach(function (a) {
+            a.style.display = loggedIn ? "none" : "";
+        });
+        document.querySelectorAll('[data-mh-action="dashboard"]').forEach(function (a) {
+            if (loggedIn && state.user) a.title = state.user.name || state.user.email;
+            else a.removeAttribute("title");
+        });
         syncBookingForm();
     }
 
@@ -406,11 +432,13 @@
         if (!bookingForm) return;
         var name = bookingForm.querySelector("#name");
         var email = bookingForm.querySelector("#email");
+        var phone = bookingForm.querySelector("#phone");
         if (!email || !name) return;
         if (state.token) {
             email.value = state.user.email;
             email.readOnly = true;
             if (!name.value && state.user.name) name.value = state.user.name;
+            if (phone && !phone.value && state.user.phone) phone.value = state.user.phone;
         } else {
             email.readOnly = false;
         }
@@ -423,10 +451,29 @@
     }
 
     function initBookingForm() {
-        var persons = document.getElementById("SelectPerson");
-        if (!persons) return;
-        bookingForm = persons.closest("form");
-        var when = bookingForm.querySelector("#datetime");
+        bookingForm = document.getElementById("bookingForm");
+        if (!bookingForm) return;
+        function $f(id) { return bookingForm.querySelector("#" + id); }
+        var when = $f("datetime");
+        var travelType = $f("travelType");
+        var adults = $f("adults");
+        var children = $f("children");
+        var agesRow = document.getElementById("childrenAgesRow");
+
+        // "لوحده" = بالغ واحد ومفيش أطفال، فبنقفل الاختيارين. "زوجين" بيبدأ بـ 2 بالغين
+        function syncTravellers() {
+            var alone = travelType.value === "alone";
+            if (alone) { adults.value = "1"; children.value = "0"; }
+            else if (travelType.value === "couple" && adults.value === "1") adults.value = "2";
+            else if (travelType.value === "family" && adults.value === "1") adults.value = "2";
+            adults.disabled = alone;
+            children.disabled = alone;
+            agesRow.hidden = children.value === "0";
+        }
+        travelType.addEventListener("change", syncTravellers);
+        children.addEventListener("change", syncTravellers);
+        bookingForm.addEventListener("reset", function () { setTimeout(syncTravellers, 0); });
+
         if (when) { when.type = "datetime-local"; when.min = localNowValue(); }
 
         var destSelect = bookingForm.querySelector("#select1");
@@ -445,38 +492,53 @@
         bookingForm.addEventListener("submit", function (e) {
             e.preventDefault();
             error.textContent = "";
-            var categorySelect = bookingForm.querySelector("#CategoriesSelect");
             var data = {
-                name: bookingForm.querySelector("#name").value.trim(),
-                email: bookingForm.querySelector("#email").value.trim(),
+                name: $f("name").value.trim(),
+                email: $f("email").value.trim(),
+                phone: $f("phone").value.trim(),
+                nationality: $f("nationality").value.trim(),
+                age: $f("age").value.trim(),
+                travelType: travelType.value,
+                adults: Number(adults.value),
+                children: Number(children.value),
+                childrenAges: children.value === "0" ? "" : $f("childrenAges").value.trim(),
                 dateTime: when ? when.value : "",
-                destination: bookingForm.querySelector("#select1").value,
-                persons: persons.value,
-                category: categorySelect ? categorySelect.options[categorySelect.selectedIndex].text : "",
-                request: (bookingForm.querySelector("textarea") || {}).value || "",
+                destination: $f("select1").value,
+                hotel: $f("hotel").value.trim(),
+                request: $f("message").value.trim(),
             };
-            if (!data.destination) { error.textContent = t("Please choose a destination."); return; }
-            if (!data.dateTime || new Date(data.dateTime) < new Date()) { error.textContent = t("Please choose a future date and time."); return; }
+            var age = Number(data.age);
+
+            function fail(id, key) { error.textContent = t(key); $f(id).focus(); }
+            if (!data.name) return fail("name", "Please enter your name.");
+            if (!EMAIL_RE.test(data.email.toLowerCase())) return fail("email", "Please enter a valid email address.");
+            if (!/^\+?[\d\s\-()]{6,30}$/.test(data.phone)) return fail("phone", "Please enter your phone number with country code.");
+            if (!data.nationality) return fail("nationality", "Please enter your nationality.");
+            if (!Number.isInteger(age) || age < 1 || age > 120) return fail("age", "Please enter your age.");
+            if (!data.travelType) return fail("travelType", "Please tell us who you are travelling with.");
+            if (!data.dateTime || new Date(data.dateTime) < new Date()) return fail("datetime", "Please choose a future date and time.");
+            if (!data.destination) return fail("select1", "Please choose a destination.");
 
             if (!state.token) {
-                if (!EMAIL_RE.test(data.email.toLowerCase())) { error.textContent = t("Please enter a valid email address."); return; }
-                showAuth({ mode: "login", email: data.email.toLowerCase(), name: data.name, reason: true, onSuccess: function () { submitBooking(data, submit, error); } });
+                showAuth({ mode: "login", email: data.email.toLowerCase(), name: data.name, phone: data.phone, reason: true, onSuccess: function () { submitBooking(data, submit, error); } });
                 return;
             }
             submitBooking(data, submit, error);
         });
+        syncTravellers();
         syncBookingForm();
     }
 
     async function submitBooking(data, submit, error) {
         setBusy(submit, true);
         var r = await api("/bookings", "POST", {
-            name: data.name, destination: data.destination, dateTime: data.dateTime,
-            persons: Number(data.persons), category: data.category, request: data.request,
+            name: data.name, phone: data.phone, nationality: data.nationality, age: Number(data.age),
+            travelType: data.travelType, adults: data.adults, children: data.children, childrenAges: data.childrenAges,
+            destination: data.destination, dateTime: data.dateTime, hotel: data.hotel, request: data.request,
         });
         setBusy(submit, false);
         if (r.status === 401) {
-            showAuth({ mode: "login", email: data.email.toLowerCase(), name: data.name, reason: true, onSuccess: function () { submitBooking(data, submit, error); } });
+            showAuth({ mode: "login", email: data.email.toLowerCase(), name: data.name, phone: data.phone, reason: true, onSuccess: function () { submitBooking(data, submit, error); } });
             return;
         }
         if (!r.ok) { error.textContent = errorText(r.data.error); return; }
@@ -486,8 +548,8 @@
     }
 
     function goToBooking() {
-        var persons = document.getElementById("SelectPerson");
-        if (persons) persons.closest("form").scrollIntoView({ behavior: "smooth", block: "center" });
+        var form = document.getElementById("bookingForm");
+        if (form) form.scrollIntoView({ behavior: "smooth", block: "center" });
         else location.href = "booking.html#book";
     }
 
@@ -538,23 +600,17 @@
             });
         }
 
-        on(document.getElementById("mhRegister"), function (e) { e.preventDefault(); showAuth({ mode: "register" }); });
-        on(document.getElementById("mhLogin"), function (e) { e.preventDefault(); showAuth({ mode: "login" }); });
-        on(document.getElementById("mhDashToggle"), function (e) {
-            if (state.token) return;
-            e.preventDefault();
-            e.stopPropagation();
-            showAuth({ mode: "login" });
-        });
-        document.querySelectorAll("[data-mh]").forEach(function (item) {
+        document.querySelectorAll("[data-mh-action]").forEach(function (item) {
             item.addEventListener("click", function (e) {
                 e.preventDefault();
-                var action = item.getAttribute("data-mh");
-                if (action === "logout") logout();
-                else showDashboard(action);
+                var action = item.getAttribute("data-mh-action");
+                if (action === "register") showAuth({ mode: "register" });
+                else if (action === "login") showAuth({ mode: "login" });
+                else showDashboard("bookings"); // من غير دخول بيفتح شاشة الدخول
             });
         });
-        document.querySelectorAll("#navbarCollapse > a.btn, a.btn-hover").forEach(function (btn) {
+        // "Book Now" في الهيدر: في صفحة الحجز بينزل للفورم، وفي باقي الصفحات بيروح لصفحة الحجز
+        document.querySelectorAll(".aq-book, a.btn-hover").forEach(function (btn) {
             btn.addEventListener("click", function (e) { e.preventDefault(); goToBooking(); });
         });
 

@@ -53,9 +53,239 @@
 .whatsapp-float i {
     color: #fff;
     font-size: 30px;
+    transition: transform 0.3s;
+}
+
+.whatsapp-float.active {
+    background: #075E54;
+}
+
+.whatsapp-float.active i {
+    transform: rotate(-12deg) scale(0.92);
+}
+
+/*** WhatsApp chooser panel ***/
+.wa-panel {
+    position: fixed;
+    left: 30px;
+    bottom: 100px;
+    z-index: 1050;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 24px 60px -12px rgba(7, 94, 84, 0.35), 0 2px 8px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+    transform-origin: bottom left;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.wa-panel.open {
+    opacity: 1;
+    transform: none;
+}
+
+.wa-panel[hidden] {
+    display: none;
+}
+
+.wa-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 16px 18px 18px;
+    background: linear-gradient(135deg, #075E54 0%, #128C7E 100%);
+    color: #fff;
+}
+
+.wa-panel-logo {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 26px;
+}
+
+.wa-panel-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.wa-panel-heading h5 {
+    margin: 0 0 2px;
+    color: #fff;
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+.wa-panel-heading p {
+    margin: 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.wa-panel-close {
+    flex: none;
+    align-self: flex-start;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.wa-panel-close:hover {
+    background: rgba(255, 255, 255, 0.26);
+}
+
+.wa-panel-body {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+}
+
+.wa-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #F3FAF7;
+    color: #1D2B2E;
+    text-decoration: none;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+.wa-option:hover,
+.wa-option:focus-visible {
+    background: #E4F6EE;
+    box-shadow: inset 0 0 0 1.5px #25D366;
+    color: #1D2B2E;
+    outline: none;
+}
+
+.wa-option-icon {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: #25D366;
+    color: #fff;
+    font-size: 23px;
+}
+
+.wa-option-feedback {
+    background: #FFF8EC;
+}
+
+.wa-option-feedback:hover,
+.wa-option-feedback:focus-visible {
+    background: #FFF1D6;
+    box-shadow: inset 0 0 0 1.5px #F0A92E;
+}
+
+.wa-option-feedback .wa-option-icon {
+    background: #F0A92E;
+}
+
+.wa-option-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wa-option-text b {
+    font-size: 15.5px;
+    line-height: 1.3;
+    color: #0C3A42;
+}
+
+.wa-option-text span {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #5B6D70;
+}
+
+.wa-option-text small {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #128C7E;
+    letter-spacing: 0.02em;
+}
+
+[dir="rtl"] .wa-option-text small {
+    text-align: right;
+}
+
+.wa-option-feedback .wa-option-text small {
+    color: #B7791F;
+}
+
+.wa-option-arrow {
+    flex: none;
+    font-size: 22px;
+    color: #9AB0AD;
+    transition: transform 0.2s, color 0.2s;
+}
+
+.wa-option:hover .wa-option-arrow {
+    color: #1D2B2E;
+    transform: translateX(3px);
+}
+
+[dir="rtl"] .wa-option-arrow {
+    transform: scaleX(-1);
+}
+
+[dir="rtl"] .wa-option:hover .wa-option-arrow {
+    transform: scaleX(-1) translateX(3px);
+}
+
+.wa-panel-foot {
+    margin: 0;
+    padding: 0 18px 14px;
+    font-size: 12px;
+    color: #8A9C9A;
+    text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .wa-panel {
+        left: 16px;
+        right: 16px;
+        bottom: 74px;
+        width: auto;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wa-panel,
+    .wa-option,
+    .wa-option-arrow,
+    .whatsapp-float i {
+        transition: none;
+    }
 }
 
 body.device-preview-open .whatsapp-float,
+body.device-preview-open .wa-panel,
 body.device-preview-open .back-to-top {
     display: none;
 }
@@ -907,6 +1137,18 @@ body.device-preview-open .back-to-top {
     margin: 4px 0 12px;
 }
 
+.mh-wa-send {
+    background: #25D366;
+    color: #fff;
+    border-radius: 50px;
+    font-weight: 600;
+}
+
+.mh-wa-send:hover {
+    background: #1ebe5a;
+    color: #fff;
+}
+
 .mh-links {
     display: flex;
     flex-wrap: wrap;
@@ -1017,6 +1259,22 @@ body.device-preview-open .back-to-top {
     color: var(--bs-primary);
     font-weight: 600;
 }
+
+.mh-status {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 2px 10px;
+    border-radius: 50px;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: middle;
+    background: #FFF3D6;
+    color: #8A5A00;
+}
+
+.mh-status-confirmed { background: #DDF5E6; color: #146C3A; }
+.mh-status-completed { background: #E3ECF7; color: #2A4E7A; }
+.mh-status-cancelled { background: #FBE3E1; color: #9B2C22; }
 
 .mh-meta {
     color: #666;
@@ -1217,3 +1475,165 @@ body.device-preview-open .back-to-top {
     font-weight: 700;
     color: var(--bs-dark);
 }
+
+
+/*** Footer Payments ***/
+.footer-bank-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-bank-card .pay-cash {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px 7px 8px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1f9d55 0%, #13743d 100%);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(19, 116, 61, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.footer-bank-card .pay-cash:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(19, 116, 61, .45), inset 0 1px 0 rgba(255, 255, 255, .18);
+    color: #fff;
+}
+
+.footer-bank-card .pay-cash-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .16);
+}
+
+.footer-bank-card .pay-cash-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.footer-bank-card .pay-cash-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.footer-bank-card .pay-cash-text strong {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+.footer-bank-card .pay-cash-text small {
+    font-size: 11px;
+    opacity: .85;
+}
+
+/*** Hero slider in Arabic (RTL) ***/
+/* السلايدر نفسه بيتحرك من الشمال لليمين في كل اللغات (Bootstrap RTL بيبوظ حركة الصور)، والكلام جواه بيفضل عربي من اليمين */
+.carousel-header .carousel { direction: ltr; }
+[dir="rtl"] .carousel-header .carousel-caption { direction: rtl; }
+
+/*** Mobile fixes ***/
+@media (max-width: 768px) {
+    /* الصورة الكبيرة: أطول، والكلام يبدأ تحت الهيدر الثابت (122px) بدل ما يدخل تحته */
+    .carousel-header,
+    .carousel-header .carousel-inner .carousel-item {
+        height: 600px !important;
+        min-height: 0;
+    }
+    .carousel-header .carousel-inner .carousel-item img,
+    .carousel-header .carousel-inner .carousel-item .carousel-caption {
+        height: 600px;
+        margin-top: 0;
+    }
+    .carousel-header .carousel-inner .carousel-item .carousel-caption {
+        padding: 122px 16px 76px;
+    }
+    .carousel-header .carousel-caption h4 {
+        font-size: .85rem;
+        letter-spacing: 2px !important;
+        margin-bottom: 12px !important;
+    }
+    .carousel-header .carousel-caption h1 {
+        font-size: 2.1rem;
+        line-height: 1.15;
+        margin-bottom: 14px !important;
+    }
+    .carousel-header .carousel-caption p {
+        font-size: 1rem !important;
+        margin-bottom: 22px !important;
+    }
+    .carousel-header .carousel-caption .btn {
+        padding: 12px 28px !important;
+    }
+}
+
+/* زرار الواتساب وزرار الطلوع لفوق: أصغر ولازقين في الطرف عشان ميغطوش الكلام */
+@media (max-width: 576px) {
+    .whatsapp-float {
+        width: 48px;
+        height: 48px;
+        left: 14px;
+        bottom: 14px;
+    }
+    .whatsapp-float i {
+        font-size: 26px;
+    }
+    .back-to-top {
+        width: 40px;
+        height: 40px;
+        right: 14px;
+        bottom: 18px;
+    }
+}
+
+/* خانة البحث: مساحة للزرار عشان الكلام ميدخلش تحته، وفي العربي الزرار على الشمال */
+#heroSearchInput { padding-right: 120px !important; text-overflow: ellipsis; }
+[dir="rtl"] #heroSearchInput { padding-right: 1.5rem !important; padding-left: 120px !important; }
+[dir="rtl"] #heroSearchBtn { right: auto !important; left: 8px; margin-right: 0 !important; margin-left: .5rem; }
+
+/*** Loader: animated logo while the page opens ***/
+.aq-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+}
+.aq-loader-logo {
+    display: block;
+    height: min(221px, 30vh);
+    width: auto;
+    opacity: 0;
+    transition: opacity .2s;
+}
+.aq-loader.is-ready .aq-loader-logo { opacity: 1; }
+/* خط صغير بيتحرك لحد ما اللوجو نفسه يتحمل */
+.aq-loader-bar {
+    width: 44px;
+    height: 4px;
+    border-radius: 4px;
+    background: #32A3AA;
+    animation: aq-loader-pulse 1s ease-in-out infinite;
+}
+.aq-loader.is-ready .aq-loader-bar { visibility: hidden; }
+@keyframes aq-loader-pulse {
+    0%, 100% { opacity: .3; transform: scaleX(.6); }
+    50% { opacity: 1; transform: scaleX(1.4); }
+}
+@media (prefers-reduced-motion: reduce) { .aq-loader-bar { animation: none; } }
+
+/* Long email in footer: wrap instead of overflowing on narrow screens */
+.footer .footer-item a { overflow-wrap: anywhere; }

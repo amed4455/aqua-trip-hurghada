@@ -413,4 +413,45 @@ router.get('/bookings', requireAuth, async (req, res, next) => {
   }
 });
 
+router.get('/reviews', async (req, res, next) => {
+  try {
+    res.json({ reviews: await store.getReviews() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const REVIEW_TRIPS = ['orangebay', 'hulahula', 'speedboat', 'transfer'];
+
+router.post('/reviews', rateLimit(5, 60 * 60 * 1000), async (req, res, next) => {
+  try {
+    // خانة website مخفية عن الزوار، فلو اتملت يبقى بوت: بنرد عادي من غير ما نسجل
+    if (req.body.website) return res.status(201).json({ ok: true });
+
+    const name = cleanText(req.body.name, 60);
+    const country = cleanText(req.body.country || '', 60);
+    const text = cleanText(req.body.text, 600);
+    const { rating, trip } = req.body;
+    if (
+      !name ||
+      country === null ||
+      !text ||
+      text.length < 20 ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5 ||
+      !REVIEW_TRIPS.includes(trip)
+    ) {
+      return res.status(400).json({ error: 'invalid_input' });
+    }
+
+    await store.addReview({
+      id: crypto.randomUUID(), name, country, rating, trip, text, createdAt: new Date().toISOString(),
+    });
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
