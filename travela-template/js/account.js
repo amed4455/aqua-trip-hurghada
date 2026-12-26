@@ -550,7 +550,7 @@
 
     /* ---------- Payment methods (كاش / InstaPay) ---------- */
     // عنوان InstaPay بتاع الشركة، زي "name@instapay". طول ما هو فاضي العميل بيتحول لواتساب يطلب العنوان
-    var INSTAPAY_ADDRESS = "ahmed13579aa@instapay";
+    var INSTAPAY_ADDRESS = "";
     var INSTAPAY_BANK = "Commercial International Bank (CIB)";
 
     function payOption(icon, cls, titleKey, subKey, detail, onclick) {
