@@ -237,6 +237,8 @@ td .sub{font-size:13px;color:var(--muted)}
 .price-table th,.price-table td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
 .price-table th{position:static;font-size:12.5px}
 .price-table .input{min-height:40px;padding:6px 10px;max-width:160px}
+.boat-price{display:flex;align-items:center;gap:10px}
+.boat-price span{color:var(--muted);font-size:14px;white-space:nowrap}
 .price-add{grid-template-columns:2fr auto}
 .price-add>.btn{grid-column:auto;min-height:46px}
 
@@ -597,7 +599,7 @@ td .sub{font-size:13px;color:var(--muted)}
 
       <section class="fin-card" id="pricesCard" aria-labelledby="priceTitle">
         <h3 id="priceTitle"><i class="ri-price-tag-3-line" aria-hidden="true"></i>أسعار الرحلات</h3>
-        <p class="sub">سعر الفرد. سعر الحجز = (البالغين × سعر البالغ) + (الأطفال × سعر الطفل). بيتطبق على الحجوزات الجديدة بس.</p>
+        <p class="sub">سعر الفرد. سعر الحجز = (البالغين × سعر البالغ) + (الأطفال × سعر الطفل). بيتطبق على الحجوزات الجديدة بس.<br>الاسبيد بوت سعره ثابت للمركب كله مهما كان عدد الأفراد.</p>
         <div id="pricesBody"></div>
         <form class="set-form price-add" id="priceAddForm" novalidate>
           <div class="field"><label for="newDest">رحلة جديدة</label><input class="input" id="newDest" maxlength="100" dir="auto" placeholder="اسم الرحلة زي ما هو في فورم الحجز"></div>
@@ -1337,7 +1339,7 @@ td .sub{font-size:13px;color:var(--muted)}
 
   /* ---------- الإعدادات: اليوزر + الأسعار + العملة ---------- */
   var DESTINATIONS = ["Orange Bay", "Hula Hula Beach Island", "Speedboat Trip"];
-  var prices = [];
+  var prices = [], perBoat = [];
 
   async function loadSettings() {
     pushInit();
@@ -1352,6 +1354,7 @@ td .sub{font-size:13px;color:var(--muted)}
     var p = await api("/admin/prices");
     if (p.ok) {
       prices = p.data.prices || [];
+      perBoat = p.data.perBoat || [];
       applyMoneySettings(p.data);
       $("pricesBanner").hidden = prices.some(function (x) { return x.adultPrice > 0; });
       renderPrices();
@@ -1365,6 +1368,11 @@ td .sub{font-size:13px;color:var(--muted)}
     $("pricesBody").innerHTML = '<table class="price-table"><thead><tr><th scope="col">الرحلة</th><th scope="col">سعر البالغ (' + esc(currency) + ')</th><th scope="col">سعر الطفل (' + esc(currency) + ')</th><th scope="col"><span class="sr">حفظ</span></th></tr></thead><tbody>' +
       names.map(function (name, i) {
         var x = prices.filter(function (p) { return p.destination === name; })[0] || {};
+        if (perBoat.indexOf(name) !== -1) {
+          return '<tr data-dest="' + esc(name) + '"><td class="main">' + esc(name) + "</td>" +
+            '<td colspan="2"><div class="boat-price"><input class="input num" type="number" min="0" step="0.01" inputmode="decimal" aria-label="سعر المركب كله - ' + esc(name) + '" data-p="adult" value="' + (x.adultPrice != null ? x.adultPrice : "") + '"><span>للمركب كله</span></div></td>' +
+            '<td><button class="btn btn-ghost" type="button" data-save-price>احفظ</button></td></tr>';
+        }
         return '<tr data-dest="' + esc(name) + '"><td class="main">' + esc(name) + "</td>" +
           '<td><input class="input num" type="number" min="0" step="0.01" inputmode="decimal" aria-label="سعر البالغ - ' + esc(name) + '" data-p="adult" value="' + (x.adultPrice != null ? x.adultPrice : "") + '"></td>' +
           '<td><input class="input num" type="number" min="0" step="0.01" inputmode="decimal" aria-label="سعر الطفل - ' + esc(name) + '" data-p="child" value="' + (x.childPrice != null ? x.childPrice : "") + '"></td>' +
@@ -1376,8 +1384,8 @@ td .sub{font-size:13px;color:var(--muted)}
     var btn = e.target.closest("[data-save-price]");
     if (!btn) return;
     var row = btn.closest("tr");
-    var adult = row.querySelector('[data-p="adult"]').value, child = row.querySelector('[data-p="child"]').value;
-    if (adult === "" || Number(adult) < 0 || Number(child || 0) < 0) { toast("اكتب سعر صحيح للبالغ.", true); return; }
+    var adult = row.querySelector('[data-p="adult"]').value, childInput = row.querySelector('[data-p="child"]'), child = childInput ? childInput.value : "";
+    if (adult === "" || Number(adult) < 0 || Number(child || 0) < 0) { toast("اكتب سعر صحيح.", true); return; }
     btn.disabled = true;
     var r = await api("/admin/prices", "PUT", { destination: row.getAttribute("data-dest"), adultPrice: Number(adult), childPrice: Number(child || 0) });
     btn.disabled = false;

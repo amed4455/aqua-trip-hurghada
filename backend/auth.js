@@ -420,6 +420,15 @@ async function notifyOwner(req, booking) {
   if (!OWNER_EMAIL && !whatsapp) console.log(`[DEV] إشعار حجز لصاحب الشركة:\n${text}\n`);
 }
 
+// رحلات سعرها للمركب كله مهما كان عدد الأفراد (متخزن في خانة سعر البالغ)
+const PER_BOAT_TRIPS = ['Speedboat Trip'];
+const isPerBoat = (destination) => PER_BOAT_TRIPS.some((t) => t.toLowerCase() === destination.toLowerCase());
+
+function tripAmount(destination, price, adults, children) {
+  if (!price) return null;
+  return isPerBoat(destination) ? price.adultPrice : adults * price.adultPrice + children * price.childPrice;
+}
+
 function toInt(value) {
   const n = Number(value);
   return Number.isInteger(n) ? n : NaN;
@@ -470,7 +479,7 @@ router.post('/bookings', requireAuth, rateLimit(20, 60 * 1000), async (req, res,
 
     // السعر بيتحسب من أسعار الرحلة (بالغ/طفل) اللي صاحب الشركة حاططها، ويقدر يعدّله بعدين
     const price = await store.getTripPrice(destination);
-    const amount = price ? adults * price.adultPrice + children * price.childPrice : null;
+    const amount = tripAmount(destination, price, adults, children);
 
     const booking = {
       id: crypto.randomUUID(),
@@ -750,7 +759,7 @@ async function moneySettings(forceRate = false) {
 
 router.get('/admin/prices', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    res.json({ prices: await store.getTripPrices(), ...(await moneySettings()) });
+    res.json({ prices: await store.getTripPrices(), perBoat: PER_BOAT_TRIPS, ...(await moneySettings()) });
   } catch (err) {
     next(err);
   }
