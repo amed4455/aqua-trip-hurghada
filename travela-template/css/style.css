@@ -1536,6 +1536,103 @@ body.device-preview-open .back-to-top {
     opacity: .85;
 }
 
+.footer-bank-card button.pay-cash {
+    border: 0;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    padding-inline: 8px 16px;
+}
+
+.footer-bank-card button.pay-cash:focus-visible,
+.pay-option:focus-visible,
+.pay-copy:focus-visible {
+    outline: 3px solid #F0A92E;
+    outline-offset: 2px;
+}
+
+.footer-bank-card .pay-cash-icon i {
+    font-size: 22px;
+    line-height: 1;
+}
+
+/*** Payment methods popup ***/
+.pay-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color .2s, box-shadow .2s;
+}
+
+.pay-option-cash { background: #EAF7F0; }
+.pay-option-cash:hover { background: #DDF1E6; box-shadow: inset 0 0 0 1.5px #1f9d55; }
+.pay-option-cash .pay-option-icon { background: #13743d; }
+.pay-option-instapay { background: #F1EDFA; }
+.pay-option-instapay:hover { background: #E7E0F6; box-shadow: inset 0 0 0 1.5px #5B3A9E; }
+.pay-option-instapay .pay-option-icon { background: #5B3A9E; }
+
+.pay-option-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 24px;
+}
+
+.pay-option-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pay-option-text b { font-size: 16px; color: #0C3A42; }
+.pay-option-text span { font-size: 13.5px; line-height: 1.4; color: #526366; }
+.pay-option-text small { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: #5B3A9E; overflow-wrap: anywhere; }
+[dir="rtl"] .pay-option-text small { text-align: right; }
+.pay-option-arrow { flex: none; font-size: 22px; color: #5B6D70; }
+[dir="rtl"] .pay-option-arrow { transform: scaleX(-1); }
+
+.pay-address {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #F1EDFA;
+}
+
+.pay-address-text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.pay-address-text small { font-size: 12.5px; color: #526366; }
+.pay-address bdi { font-weight: 700; font-size: 17px; color: #3B2370; overflow-wrap: anywhere; }
+
+.pay-copy {
+    flex: none;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #5B3A9E;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 /*** Hero slider in Arabic (RTL) ***/
 /* السلايدر نفسه بيتحرك من الشمال لليمين في كل اللغات (Bootstrap RTL بيبوظ حركة الصور)، والكلام جواه بيفضل عربي من اليمين */
 .carousel-header .carousel { direction: ltr; }

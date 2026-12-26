@@ -123,6 +123,7 @@
     function closeModal() {
         if (!overlay) return;
         overlay.classList.remove("open");
+        overlay.removeAttribute("aria-label");
         document.body.style.overflow = "";
     }
 
@@ -547,6 +548,85 @@
         showBookingDone(r.data.booking, r.data.emailSent);
     }
 
+    /* ---------- Payment methods (كاش / InstaPay) ---------- */
+    // عنوان InstaPay بتاع الشركة، زي "name@instapay". طول ما هو فاضي العميل بيتحول لواتساب يطلب العنوان
+    var INSTAPAY_ADDRESS = "ahmed13579aa@instapay";
+    var INSTAPAY_BANK = "Commercial International Bank (CIB)";
+
+    function payOption(icon, cls, titleKey, subKey, detail, onclick) {
+        return el("button", { type: "button", class: "pay-option " + cls, onclick: onclick }, [
+            el("span", { class: "pay-option-icon" }, [el("i", { class: icon, "aria-hidden": "true" })]),
+            el("span", { class: "pay-option-text" }, [
+                el("b", { text: t(titleKey) }), el("span", { text: t(subKey) }), detail ? el("small", { dir: "ltr", text: detail }) : null,
+            ]),
+            el("i", { class: "ri-arrow-right-s-line pay-option-arrow", "aria-hidden": "true" }),
+        ]);
+    }
+
+    function payWhatsApp(labelKey, message) {
+        return el("a", {
+            class: "btn btn-primary w-100 py-2 mt-3", target: "_blank", rel: "noopener",
+            href: "https://wa.me/" + BOOKING_WHATSAPP + "?text=" + encodeURIComponent(message),
+        }, [el("i", { class: "ri-whatsapp-line me-2", "aria-hidden": "true" }), t(labelKey)]);
+    }
+
+    function payScreen(titleKey, nodes, back) {
+        openModal(false);
+        overlay.setAttribute("aria-label", t(titleKey));
+        modal.textContent = "";
+        modal.appendChild(closeButton());
+        modal.appendChild(el("h4", { class: "mh-title", text: t(titleKey) }));
+        nodes.forEach(function (n) { modal.appendChild(n); });
+        if (back) modal.appendChild(el("button", { type: "button", class: "btn btn-link w-100 mt-2", text: t("Back"), onclick: showPayments }));
+        var first = modal.querySelector(".pay-option, .pay-copy, a.btn");
+        if (first) first.focus();
+    }
+
+    function showPayments() {
+        payScreen("How would you like to pay?", [
+            payOption("ri-cash-line", "pay-option-cash", "Cash", "Pay on arrival", "", showPayCash),
+            payOption("ri-smartphone-line", "pay-option-instapay", "InstaPay", "Instant transfer from an Egyptian bank account", INSTAPAY_ADDRESS, showPayInstaPay),
+        ]);
+    }
+
+    function showPayCash() {
+        payScreen("Cash", [
+            el("p", { class: "mh-sub", text: t("You pay in cash when you arrive. There is nothing to pay online.") }),
+            payWhatsApp("Continue on WhatsApp", "Hi! I'd like to book a tour and pay in cash."),
+        ], true);
+    }
+
+    function showPayInstaPay() {
+        if (!INSTAPAY_ADDRESS) {
+            payScreen("InstaPay", [
+                el("p", { class: "mh-sub", text: t("Message us on WhatsApp and we will send you our InstaPay address and the amount in Egyptian pounds.") }),
+                payWhatsApp("Continue on WhatsApp", "Hi! I'd like to book a tour and pay with InstaPay. Please send me your InstaPay address and the amount in EGP."),
+            ], true);
+            return;
+        }
+        var copy = el("button", { type: "button", class: "pay-copy", text: t("Copy"), onclick: function () {
+            copyText(INSTAPAY_ADDRESS).then(function (ok) {
+                if (!ok) return;
+                copy.textContent = t("Copied");
+                setTimeout(function () { copy.textContent = t("Copy"); }, 2000);
+            });
+        } });
+        payScreen("InstaPay", [
+            el("p", { class: "mh-sub", text: t("Send the trip price in Egyptian pounds to this InstaPay address:") }),
+            el("div", { class: "pay-address" }, [
+                el("div", { class: "pay-address-text" }, [el("bdi", { dir: "ltr", text: INSTAPAY_ADDRESS }), el("small", { text: INSTAPAY_BANK })]),
+                copy,
+            ]),
+            el("p", { class: "mh-sub mt-3 mb-0", text: t("Then send us a screenshot of the transfer on WhatsApp so we can confirm your booking.") }),
+            payWhatsApp("Send the receipt on WhatsApp", "Hi! I paid for my booking with InstaPay. Here is the receipt:"),
+        ], true);
+    }
+
+    function copyText(text) {
+        if (!navigator.clipboard) return Promise.resolve(false); // العنوان ظاهر وممكن يتنسخ بالإيد
+        return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+    }
+
     function goToBooking() {
         var form = document.getElementById("bookingForm");
         if (form) form.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -608,6 +688,9 @@
                 else if (action === "login") showAuth({ mode: "login" });
                 else showDashboard("bookings"); // من غير دخول بيفتح شاشة الدخول
             });
+        });
+        document.querySelectorAll("[data-pay-open]").forEach(function (btn) {
+            btn.addEventListener("click", showPayments);
         });
         // "Book Now" في الهيدر: في صفحة الحجز بينزل للفورم، وفي باقي الصفحات بيروح لصفحة الحجز
         document.querySelectorAll(".aq-book, a.btn-hover").forEach(function (btn) {
