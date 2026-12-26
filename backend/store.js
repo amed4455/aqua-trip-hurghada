@@ -155,6 +155,14 @@ async function init() {
       seen_at TIMESTAMPTZ NOT NULL
     )
   `);
+  // محادثات تليجرام اللي بتوصلها رسايل الحجوزات
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS telegram_chats (
+      chat_id BIGINT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL
+    )
+  `);
   // مرة واحدة بس: كل أسعار الرحلات باليورو، فلو العملة المحفوظة لسه جنيه مصري حولها لـ €
   const { rowCount } = await pool.query("INSERT INTO settings (key, value) VALUES ('currency_eur_v1', '1') ON CONFLICT (key) DO NOTHING");
   if (rowCount) await pool.query("UPDATE settings SET value = '€' WHERE key = 'currency' AND value IN ('ج.م', 'جنيه', 'EGP')");
@@ -464,6 +472,25 @@ module.exports = {
     await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
   },
 
+  /* ---- تليجرام ---- */
+  async getTelegramChats() {
+    const { rows } = await pool.query('SELECT chat_id, name FROM telegram_chats ORDER BY created_at LIMIT 10');
+    return rows.map((r) => ({ id: String(r.chat_id), name: r.name }));
+  },
+
+  async addTelegramChat(id, name) {
+    await pool.query(
+      'INSERT INTO telegram_chats (chat_id, name, created_at) VALUES ($1, $2, $3) ON CONFLICT (chat_id) DO UPDATE SET name = EXCLUDED.name',
+      [id, name, new Date()]
+    );
+  },
+
+  // من غير id بيمسح كل المحادثات
+  async deleteTelegramChats(id) {
+    if (id) await pool.query('DELETE FROM telegram_chats WHERE chat_id = $1', [id]);
+    else await pool.query('DELETE FROM telegram_chats');
+  },
+
   /* ---- admins ---- */
   async getAdminByUsername(username) {
     const { rows } = await pool.query('SELECT * FROM admins WHERE username = $1', [username]);
@@ -516,6 +543,12 @@ module.exports = {
   async getSetting(key) {
     const { rows } = await pool.query('SELECT value FROM settings WHERE key = $1', [key]);
     return rows[0] ? rows[0].value : null;
+  },
+
+  // بيرجّع true للي مسحها فعلاً بس (عشان كود الربط يتستخدم مرة واحدة)
+  async deleteSetting(key) {
+    const { rowCount } = await pool.query('DELETE FROM settings WHERE key = $1', [key]);
+    return rowCount > 0;
   },
 
   async setSetting(key, value) {

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const store = require('./store');
 const { sendMail, configured } = require('./mailer');
 const push = require('./push');
+const telegram = require('./telegram');
 
 const router = express.Router();
 
@@ -393,6 +394,28 @@ async function pushToAdmins(message) {
   }));
 }
 
+async function telegramToAdmins(text, buttons) {
+  const token = await store.getSetting('telegram_token');
+  if (!token) return 0;
+  const chats = await store.getTelegramChats();
+  const results = await Promise.all(chats.map(async (c) => {
+    const r = await telegram.sendMessage(token, c.id, text, buttons);
+    if (r === 'blocked') await store.deleteTelegramChats(c.id);
+    return r;
+  }));
+  return results.filter((r) => r === 'sent').length;
+}
+
+function bookingButtons(b) {
+  const buttons = [{ text: '📋 افتح الداشبورد', url: 'https://admin.aquatriphurghada.com/' }];
+  // واتساب محتاج كود الدولة، فالزرار بيظهر بس لو الرقم مكتوب بيه
+  const phone = b.phone.trim();
+  if (/^(\+|00)/.test(phone)) {
+    buttons.unshift({ text: '💬 واتساب العميل', url: `https://wa.me/${phone.replace(/\D/g, '').replace(/^00/, '')}` });
+  }
+  return buttons;
+}
+
 function bookingPush(b, currency) {
   const lines = [
     `👤 ${b.name || '-'} · عدد الأفراد: ${b.persons}`,
@@ -403,12 +426,12 @@ function bookingPush(b, currency) {
   return { title: `🆕 حجز جديد: ${b.destination}`, body: lines.join('\n'), tag: b.ref };
 }
 
-// بيبلغ صاحب الشركة بالحجز (إيميل + إشعار موبايل + واتساب لو البوت شغال). مابيوقعش الحجز لو الإشعار فشل
+// بيبلغ صاحب الشركة بالحجز (إيميل + إشعار موبايل + تليجرام + واتساب لو البوت شغال). مابيوقعش الحجز لو الإشعار فشل
 async function notifyOwner(req, booking) {
   const currency = (await store.getSetting("currency")) || DEFAULT_CURRENCY;
   const text = ownerBookingText(booking, currency);
   const whatsapp = req.app.get('notifyOwnerWhatsApp');
-  const jobs = [pushToAdmins(bookingPush(booking, currency))];
+  const jobs = [pushToAdmins(bookingPush(booking, currency)), telegramToAdmins(text, bookingButtons(booking))];
   if (OWNER_EMAIL) {
     jobs.push(sendMail({ to: OWNER_EMAIL, subject: `🆕 حجز جديد ${booking.ref} - ${booking.destination}`, text }));
   }
@@ -1080,6 +1103,104 @@ router.delete('/admin/push', requireAuth, requireAdmin, async (req, res, next) =
     if (typeof req.body.endpoint !== 'string') return res.status(400).json({ error: 'invalid_input' });
     await store.deletePushSubscription(req.body.endpoint);
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- ربط بوت تليجرام ---------- */
+const TG_LINK_MS = 30 * 60 * 1000;
+
+async function telegramState() {
+  const [bot, chats] = await Promise.all([store.getSetting('telegram_bot'), store.getTelegramChats()]);
+  return { bot, chats };
+}
+
+router.get('/admin/telegram', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    res.json(await telegramState());
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/telegram', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const token = cleanText(req.body.token, 100);
+    if (!token || !telegram.TOKEN_RE.test(token)) return res.status(400).json({ error: 'tg_bad_token' });
+    const [me, hook] = await Promise.all([telegram.call(token, 'getMe'), telegram.call(token, 'getWebhookInfo')]);
+    if (!me.ok) return res.status(me.status === 401 || me.status === 404 ? 400 : 502).json({ error: me.status === 401 || me.status === 404 ? 'tg_bad_token' : 'tg_down' });
+    // بوت مربوط ببرنامج تاني: مش هنقدر نستقبل منه Start من غير ما نوقف البرنامج ده
+    if (hook.ok && hook.result.url) return res.status(409).json({ error: 'tg_in_use' });
+    if ((await store.getSetting('telegram_bot')) !== me.result.username) await store.deleteTelegramChats();
+    await store.setSetting('telegram_token', token);
+    await store.setSetting('telegram_bot', me.result.username);
+    res.json(await telegramState());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// لينك فيه كود مؤقت، عشان مش أي حد يفتح البوت توصله بيانات العملاء
+router.post('/admin/telegram/link', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const bot = await store.getSetting('telegram_bot');
+    if (!bot) return res.status(409).json({ error: 'tg_no_bot' });
+    const code = crypto.randomBytes(16).toString('hex');
+    await store.setSetting('telegram_link', `${code}:${Date.now() + TG_LINK_MS}`);
+    res.json({ url: `https://t.me/${bot}?start=${code}` });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/telegram/check', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const [token, link] = await Promise.all([store.getSetting('telegram_token'), store.getSetting('telegram_link')]);
+    const [code, expires] = (link || '').split(':');
+    let linked = false;
+    if (token && code && Number(expires) > Date.now()) {
+      const r = await telegram.call(token, 'getUpdates', { timeout: 0, limit: 100, allowed_updates: ['message'] });
+      const updates = r.ok ? r.result : [];
+      const hit = updates.map((u) => u.message).find((m) => m && m.chat.type === 'private' && m.text === `/start ${code}`);
+      if (hit && (await store.deleteSetting('telegram_link'))) {
+        const name = [hit.chat.first_name, hit.chat.last_name].filter(Boolean).join(' ') || hit.chat.username || 'تليجرام';
+        await store.addTelegramChat(hit.chat.id, name.slice(0, 100));
+        await telegram.sendMessage(token, hit.chat.id, '✅ تم الربط. أي حجز جديد في Aqua Trip هيوصلك هنا على طول.');
+        linked = true;
+      }
+      if (updates.length) await telegram.call(token, 'getUpdates', { offset: updates[updates.length - 1].update_id + 1, limit: 1, timeout: 0 });
+    }
+    res.json({ linked, ...(await telegramState()) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/telegram/test', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const sent = await telegramToAdmins('🔔 رسالة تجربة من داشبورد Aqua Trip. الرسايل شغالة.');
+    if (!sent) return res.status(502).json({ error: 'tg_failed', ...(await telegramState()) });
+    res.json({ sent });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/telegram/chats/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!/^-?\d{1,18}$/.test(req.params.id)) return res.status(400).json({ error: 'invalid_input' });
+    await store.deleteTelegramChats(req.params.id);
+    res.json(await telegramState());
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/telegram', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    await Promise.all([store.deleteTelegramChats(), ...['telegram_token', 'telegram_bot', 'telegram_link'].map((k) => store.deleteSetting(k))]);
+    res.json(await telegramState());
   } catch (err) {
     next(err);
   }

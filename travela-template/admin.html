@@ -237,6 +237,11 @@ td .sub{font-size:13px;color:var(--muted)}
 .price-table th,.price-table td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
 .price-table th{position:static;font-size:12.5px}
 .price-table .input{min-height:40px;padding:6px 10px;max-width:160px}
+.tg-steps{margin:0 0 14px;padding-inline-start:22px;font-size:15px;line-height:1.9}
+.tg-steps a{color:var(--brand-2);font-weight:600}
+.tg-chats{list-style:none;margin:0 0 12px;padding:0}
+.tg-chats li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tg-actions{display:flex;flex-wrap:wrap;gap:8px}
 .boat-price{display:flex;align-items:center;gap:10px}
 .boat-price span{color:var(--muted);font-size:14px;white-space:nowrap}
 .price-add{grid-template-columns:2fr auto}
@@ -581,6 +586,31 @@ td .sub{font-size:13px;color:var(--muted)}
         <button class="btn btn-ghost" type="button" id="pushOff" hidden><i class="ri-notification-off-line" aria-hidden="true"></i>وقّف الإشعارات</button>
       </section>
 
+      <section class="fin-card" id="tgCard" aria-labelledby="tgTitle">
+        <h3 id="tgTitle"><i class="ri-telegram-line" aria-hidden="true"></i>رسالة تليجرام مع كل حجز</h3>
+        <p class="sub" id="tgState" aria-live="polite">لحظة واحدة…</p>
+        <form class="set-form" id="tgForm" hidden novalidate>
+          <ol class="tg-steps">
+            <li>افتح <a href="https://t.me/BotFather" target="_blank" rel="noopener">BotFather</a> في تليجرام ودوس Start.</li>
+            <li>ابعتله <bdi dir="ltr">/newbot</bdi></li>
+            <li>اكتب اسم البوت، زي <bdi dir="ltr">Aqua Trip Bookings</bdi></li>
+            <li>اكتب يوزر للبوت آخره <bdi dir="ltr">bot</bdi>، زي <bdi dir="ltr">aquatrip_orders_bot</bdi></li>
+            <li>هيبعتلك كود طويل (token). انسخه والصقه هنا.</li>
+          </ol>
+          <div class="field"><label for="tgToken">كود البوت (token)</label>
+            <input class="input" id="tgToken" type="password" autocomplete="off" spellcheck="false" dir="ltr" maxlength="100"></div>
+          <div class="msg" id="tgMsg" role="alert"></div>
+          <button class="btn btn-primary" type="submit" id="tgSave">اربط البوت</button>
+        </form>
+        <ul class="tg-chats" id="tgChats" hidden></ul>
+        <div class="tg-actions">
+          <a class="btn btn-primary" id="tgOpen" target="_blank" rel="noopener" hidden><i class="ri-telegram-line" aria-hidden="true"></i>افتح البوت ودوس Start</a>
+          <button class="btn btn-ghost" type="button" id="tgTest" hidden><i class="ri-send-plane-line" aria-hidden="true"></i>ابعت رسالة تجربة</button>
+          <button class="btn btn-ghost" type="button" id="tgMore" hidden><i class="ri-add-line" aria-hidden="true"></i>اربط موبايل تاني</button>
+          <button class="btn btn-ghost" type="button" id="tgOff" hidden><i class="ri-link-unlink" aria-hidden="true"></i>افصل البوت</button>
+        </div>
+      </section>
+
       <section class="fin-card" id="accountCard" aria-labelledby="accTitle">
         <h3 id="accTitle"><i class="ri-key-2-line" aria-hidden="true"></i>اسم المستخدم والباسورد</h3>
         <p class="sub" id="accState"></p>
@@ -788,7 +818,7 @@ td .sub{font-size:13px;color:var(--muted)}
   });
 
   async function logout() {
-    if (token) { await pushRemove(); pushStarted = false; await api("/logout", "POST"); }
+    if (token) { await pushRemove(); pushStarted = false; tgStarted = false; tgStop(); await api("/logout", "POST"); }
     setToken(null);
     showPassLogin();
     $("codeForm").hidden = true;
@@ -1337,12 +1367,105 @@ td .sub{font-size:13px;color:var(--muted)}
     });
   }
 
+  /* ---------- رسايل تليجرام ---------- */
+  var tgStarted = false, tgTimer = null, tgTries = 0, tgChecking = false;
+  var TG_ERR = {
+    tg_bad_token: "الكود مش صحيح. انسخه تاني كامل من BotFather.",
+    tg_in_use: "البوت ده شغال مع برنامج تاني. اعمل بوت جديد من BotFather.",
+    tg_down: "تليجرام مش بيرد دلوقتي، جرّب بعد شوية.",
+  };
+
+  function tgStop() { clearInterval(tgTimer); tgTimer = null; }
+
+  function tgRender(s) {
+    var on = s.chats.length > 0;
+    $("tgForm").hidden = !!s.bot;
+    $("tgState").textContent = !s.bot ? "هيوصلك على تليجرام اسم العميل ورقمه وتفاصيل الحجز، مع زرار يفتح واتساب العميل."
+      : on ? "شغال من خلال @" + s.bot + ". أي حجز جديد بيوصل للي تحت:"
+      : "البوت @" + s.bot + " جاهز. فاضل خطوة: افتحه ودوس Start.";
+    $("tgChats").hidden = !on;
+    $("tgChats").innerHTML = s.chats.map(function (c) {
+      return '<li><span dir="auto">' + esc(c.name) + '</span><button class="btn btn-ghost" type="button" data-tg-del="' + esc(c.id) + '" aria-label="شيل ' + esc(c.name) + '">شيل</button></li>';
+    }).join("");
+    $("tgTest").hidden = $("tgMore").hidden = !on;
+    $("tgOff").hidden = !s.bot;
+    if (!s.bot || on) { $("tgOpen").hidden = true; tgStop(); }
+  }
+
+  // بيجهّز لينك الربط، وبعدها بيسأل السيرفر كل 3 ثواني لو دوست Start
+  async function tgWait(other) {
+    var r = await api("/admin/telegram/link", "POST"), copied = false;
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    // موبايل تاني: اللينك بيتنسخ عشان يتبعت لصاحبه، لأن فتحه هنا هيربط نفس الموبايل
+    if (other) { try { await navigator.clipboard.writeText(r.data.url); copied = true; } catch (e) { /* بيظهر كزرار تحت */ } }
+    if (copied) toast("اللينك اتنسخ. ابعته للموبايل التاني يفتحه ويدوس Start، وهو شغال نص ساعة");
+    $("tgOpen").href = r.data.url;
+    $("tgOpen").hidden = copied;
+    tgStop();
+    tgTries = 0;
+    tgTimer = setInterval(function () { if (++tgTries > 200) tgStop(); else tgCheck(); }, 3000);
+  }
+
+  async function tgCheck() {
+    if (tgChecking || document.hidden || !token || $("settingsPane").hidden) return;
+    tgChecking = true;
+    var r = await api("/admin/telegram/check", "POST");
+    tgChecking = false;
+    if (r.ok && r.data.linked) { tgRender(r.data); toast("تمام، تليجرام اتربط"); }
+  }
+
+  async function tgInit() {
+    if (tgStarted) return;
+    tgStarted = true;
+    // check الأول: لو داس Start والصفحة اتقفلت، الربط يكمل
+    var r = await api("/admin/telegram/check", "POST");
+    if (!r.ok) { tgStarted = false; $("tgState").textContent = "مقدرناش نجيب حالة تليجرام. حدّث الصفحة."; return; }
+    tgRender(r.data);
+    if (r.data.bot && !r.data.chats.length) tgWait();
+  }
+
+  $("tgForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    $("tgMsg").textContent = "";
+    $("tgSave").disabled = true;
+    var r = await api("/admin/telegram", "POST", { token: $("tgToken").value.trim() });
+    $("tgSave").disabled = false;
+    if (!r.ok) { $("tgMsg").textContent = TG_ERR[r.data.error] || errText(r.data.error); $("tgToken").focus(); return; }
+    $("tgToken").value = "";
+    tgRender(r.data);
+    if (!r.data.chats.length) tgWait();
+  });
+  $("tgMore").addEventListener("click", function () { tgWait(true); });
+  $("tgTest").addEventListener("click", async function () {
+    this.disabled = true;
+    var r = await api("/admin/telegram/test", "POST");
+    this.disabled = false;
+    if (r.data.chats) { tgRender(r.data); if (r.data.bot && !r.data.chats.length) tgWait(); }
+    toast(r.ok ? "الرسالة اتبعتت" : "الرسالة ماتبعتتش. اتأكد إنك مش قافل البوت في تليجرام", !r.ok);
+  });
+  $("tgOff").addEventListener("click", async function () {
+    if (!confirm("تفصل بوت تليجرام؟ رسايل الحجوزات هتقف على كل الموبايلات المربوطة.")) return;
+    var r = await api("/admin/telegram", "DELETE");
+    if (r.ok) { tgRender(r.data); toast("البوت اتفصل"); } else toast(errText(r.data.error), true);
+  });
+  $("tgChats").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-tg-del]");
+    if (!b || !confirm("توقّف رسايل الحجوزات عن الشخص ده؟")) return;
+    var r = await api("/admin/telegram/chats/" + b.getAttribute("data-tg-del"), "DELETE");
+    if (!r.ok) { toast(errText(r.data.error), true); return; }
+    tgRender(r.data);
+    if (r.data.bot && !r.data.chats.length) tgWait();
+  });
+  // راجع من تطبيق تليجرام: شوف الربط على طول
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && tgTimer) tgCheck(); });
+
   /* ---------- الإعدادات: اليوزر + الأسعار + العملة ---------- */
   var DESTINATIONS = ["Orange Bay", "Hula Hula Beach Island", "Speedboat Trip"];
   var prices = [], perBoat = [];
 
   async function loadSettings() {
     pushInit();
+    tgInit();
     var acc = await api("/admin/account");
     if (acc.ok) {
       $("setupBanner").hidden = !!acc.data.username;
