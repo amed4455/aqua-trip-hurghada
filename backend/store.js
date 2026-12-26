@@ -393,6 +393,12 @@ module.exports = {
     return rows[0] ? rowToBooking(rows[0]) : null;
   },
 
+  // مسح نهائي للملغي بس. الشرط جوه الـ DELETE نفسه عشان حجز اترجّع مؤكد في نفس اللحظة مايتمسحش
+  async deleteCancelledBooking(id) {
+    const { rowCount } = await pool.query("DELETE FROM bookings WHERE id = $1 AND status = 'cancelled'", [id]);
+    return rowCount > 0;
+  },
+
   async addReview(r) {
     const { rows } = await pool.query(
       `INSERT INTO reviews (id, name, country, rating, trip, text, source, source_url, date_label, reply, status, created_at)

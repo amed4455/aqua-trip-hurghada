@@ -111,6 +111,10 @@ td .sub{font-size:13px;color:var(--muted)}
 .status.s-completed{background-color:var(--completed-bg);color:var(--completed-fg)}
 .status.s-cancelled{background-color:var(--cancelled-bg);color:var(--cancelled-fg)}
 .status:disabled{opacity:.6;cursor:progress}
+.status-cell{display:flex;align-items:center;gap:8px}
+.status-cell .del-btn,.card-actions .del-btn{flex:none;background:var(--cancelled-bg)}
+.status-cell .del-btn:hover,.card-actions .del-btn:hover{box-shadow:inset 0 0 0 1.5px var(--cancelled-fg)}
+.card-actions .del-btn{width:44px;height:44px}
 
 .cards{display:none}
 .state{background:var(--surface);border-radius:16px;padding:48px 20px;text-align:center;color:var(--muted)}
@@ -669,6 +673,7 @@ td .sub{font-size:13px;color:var(--muted)}
       network: "مش قادرين نوصل للسيرفر. اتأكد من النت وحاول تاني.",
       invalid_input: "في بيانات ناقصة أو مش مظبوطة.",
       not_found: "العنصر ده مش موجود، اعمل تحديث.",
+      not_cancelled: "الحجز ده مش ملغي دلوقتي. اعمل تحديث، ولو عايز تمسحه خلّيه ملغي الأول.",
       bad_credentials: "اسم المستخدم أو الباسورد غلط.",
       bad_username: "اسم المستخدم: من 2 لـ 40 حرف إنجليزي أو أرقام (ومسموح . _ -) من غير مسافات.",
       weak_password: "الباسورد لازم يكون 8 حروف على الأقل.",
@@ -881,6 +886,12 @@ td .sub{font-size:13px;color:var(--muted)}
     return '<select class="status s-' + esc(b.status) + '" data-id="' + esc(b.id) + '" aria-label="حالة الحجز ' + esc(b.ref) + '">' + opts + "</select>";
   }
 
+  // المسح النهائي للحجوزات الملغية بس (والسيرفر بيتأكد من ده كمان)
+  function deleteBtn(b) {
+    if (b.status !== "cancelled") return "";
+    return '<button class="del-btn" type="button" data-del-booking="' + esc(b.id) + '" aria-label="امسح الحجز الملغي ' + esc(b.ref) + '" title="امسح الحجز نهائياً"><i class="ri-delete-bin-line" aria-hidden="true"></i></button>';
+  }
+
   function waLink(b) {
     var digits = String(b.phone || "").replace(/[^\d]/g, "").replace(/^00/, "");
     if (!digits) return "";
@@ -929,7 +940,7 @@ td .sub{font-size:13px;color:var(--muted)}
         '<td><div class="note">' + esc(b.request || "-") + "</div></td>" +
         '<td><div class="ref">' + esc(b.ref) + '</div><div class="sub">' + esc(fmtCreated(b)) + "</div></td>" +
         "<td class=\"amount\">" + money(b.amount) + "</td>" +
-        "<td>" + statusSelect(b) + "</td></tr>";
+        '<td><div class="status-cell">' + statusSelect(b) + deleteBtn(b) + "</div></td></tr>";
     }).join("");
 
     $("cards").innerHTML = list.map(function (b) {
@@ -945,7 +956,7 @@ td .sub{font-size:13px;color:var(--muted)}
           '<dt>رقم الحجز</dt><dd class="ref">' + esc(b.ref) + "</dd>" +
           '<dt>الإيميل</dt><dd class="num">' + esc(b.email) + "</dd>" +
         "</dl>" +
-        '<div class="card-actions">' + statusSelect(b) +
+        '<div class="card-actions">' + statusSelect(b) + deleteBtn(b) +
           (wa ? '<a class="btn btn-ghost" href="' + wa + '" target="_blank" rel="noopener" style="color:var(--wa)"><i class="ri-whatsapp-line" aria-hidden="true"></i><span class="num">' + esc(b.phone) + "</span></a>" : "") +
         "</div></article>";
     }).join("");
@@ -972,6 +983,27 @@ td .sub{font-size:13px;color:var(--muted)}
     b.status = r.data.booking.status;
     render();
     toast("حجز " + b.ref + " بقى: " + STATUS[b.status]);
+  });
+
+  /* ---------- delete a cancelled booking ---------- */
+  document.addEventListener("click", async function (e) {
+    var btn = e.target.closest("[data-del-booking]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-del-booking");
+    var b = all.filter(function (x) { return x.id === id; })[0];
+    if (!b) return;
+    if (!confirm("هتمسح حجز " + b.ref + " (" + (b.name || "-") + ") نهائياً.\nمش هينفع ترجّعه تاني. متأكد؟")) return;
+    btn.disabled = true;
+    var r = await api("/admin/bookings/" + encodeURIComponent(id), "DELETE");
+    if (!r.ok) {
+      btn.disabled = false;
+      toast(r.status === 401 ? "انتهت الجلسة، ادخل تاني" : errText(r.data.error), true);
+      if (r.status === 401) { setToken(null); show("loginView"); }
+      return;
+    }
+    all = all.filter(function (x) { return x.id !== id; });
+    render();
+    toast("اتمسح حجز " + b.ref);
   });
 
   /* ---------- filters wiring ---------- */

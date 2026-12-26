@@ -561,6 +561,18 @@ router.patch('/admin/bookings/:id', requireAuth, requireAdmin, async (req, res, 
   }
 });
 
+// مسح نهائي لحجز ملغي. أي حالة تانية بترجع 409 (الحجوزات الملغية مش داخلة في الحسابات، فالتقفيل مش بيتأثر)
+router.delete('/admin/bookings/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'invalid_input' });
+    if (await store.deleteCancelledBooking(req.params.id)) return res.json({ ok: true });
+    const exists = await store.getBooking(req.params.id);
+    res.status(exists ? 409 : 404).json({ error: exists ? 'not_cancelled' : 'not_found' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /* ---------- دخول الأدمن باليوزر والباسورد ---------- */
 // الباسورد متخزن scrypt + salt بس (عمره ما بيتخزن زي ما هو). بعد 5 محاولات غلط الحساب بيتقفل 15 دقيقة
 const scrypt = require('util').promisify(crypto.scrypt);
