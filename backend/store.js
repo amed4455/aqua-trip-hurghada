@@ -145,6 +145,16 @@ async function init() {
       value TEXT NOT NULL
     )
   `);
+  // الموبايلات اللي صاحب الشركة فعّل عليها إشعارات الحجوزات
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint TEXT PRIMARY KEY,
+      p256dh VARCHAR(120) NOT NULL,
+      auth VARCHAR(40) NOT NULL,
+      email VARCHAR(254) NOT NULL,
+      seen_at TIMESTAMPTZ NOT NULL
+    )
+  `);
   // مرة واحدة بس: كل أسعار الرحلات باليورو، فلو العملة المحفوظة لسه جنيه مصري حولها لـ €
   const { rowCount } = await pool.query("INSERT INTO settings (key, value) VALUES ('currency_eur_v1', '1') ON CONFLICT (key) DO NOTHING");
   if (rowCount) await pool.query("UPDATE settings SET value = '€' WHERE key = 'currency' AND value IN ('ج.م', 'جنيه', 'EGP')");
@@ -434,6 +444,24 @@ module.exports = {
   async deleteReview(id) {
     const { rowCount } = await pool.query('DELETE FROM reviews WHERE id = $1', [id]);
     return rowCount > 0;
+  },
+
+  /* ---- إشعارات الموبايل ---- */
+  async savePushSubscription({ endpoint, p256dh, auth, email }) {
+    await pool.query(
+      `INSERT INTO push_subscriptions (endpoint, p256dh, auth, email, seen_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, email = EXCLUDED.email, seen_at = EXCLUDED.seen_at`,
+      [endpoint, p256dh, auth, email, new Date()]
+    );
+  },
+
+  async getPushSubscriptions() {
+    const { rows } = await pool.query('SELECT endpoint, p256dh, auth, email, seen_at FROM push_subscriptions ORDER BY seen_at DESC LIMIT 20');
+    return rows;
+  },
+
+  async deletePushSubscription(endpoint) {
+    await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [endpoint]);
   },
 
   /* ---- admins ---- */

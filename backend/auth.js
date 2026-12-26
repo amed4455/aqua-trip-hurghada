@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const store = require('./store');
 const { sendMail, configured } = require('./mailer');
+const push = require('./push');
 
 const router = express.Router();
 
@@ -379,12 +380,35 @@ function ownerBookingText(b, currency) {
   return lines.join('\n');
 }
 
-// بيبلغ صاحب الشركة بالحجز (إيميل + واتساب لو البوت شغال). مابيوقعش الحجز لو الإشعار فشل
+// إشعار على كل موبايل مفعّل. بيتبعت بس للي لسه أدمن
+async function pushToAdmins(message) {
+  if (!push.publicKey) return;
+  const subs = (await store.getPushSubscriptions()).filter((s) => ADMIN_EMAILS.includes(s.email));
+  await Promise.all(subs.map(async (s) => {
+    try {
+      if (!(await push.sendPush(s, message))) await store.deletePushSubscription(s.endpoint);
+    } catch (err) {
+      console.error('فشل إشعار الموبايل:', err.statusCode || '', err.message);
+    }
+  }));
+}
+
+function bookingPush(b, currency) {
+  const lines = [
+    `👤 ${b.name || '-'} · عدد الأفراد: ${b.persons}`,
+    `📅 ${b.dateTime.replace('T', ' ')}`,
+    `🏨 ${b.hotel || '-'}`,
+  ];
+  if (b.amount != null) lines.push(`💰 ${formatMoney(b.amount)} ${currency}`);
+  return { title: `🆕 حجز جديد: ${b.destination}`, body: lines.join('\n'), tag: b.ref };
+}
+
+// بيبلغ صاحب الشركة بالحجز (إيميل + إشعار موبايل + واتساب لو البوت شغال). مابيوقعش الحجز لو الإشعار فشل
 async function notifyOwner(req, booking) {
   const currency = (await store.getSetting("currency")) || DEFAULT_CURRENCY;
   const text = ownerBookingText(booking, currency);
   const whatsapp = req.app.get('notifyOwnerWhatsApp');
-  const jobs = [];
+  const jobs = [pushToAdmins(bookingPush(booking, currency))];
   if (OWNER_EMAIL) {
     jobs.push(sendMail({ to: OWNER_EMAIL, subject: `🆕 حجز جديد ${booking.ref} - ${booking.destination}`, text }));
   }
@@ -1014,6 +1038,38 @@ router.delete('/admin/reviews/:id', requireAuth, requireAdmin, async (req, res, 
   try {
     if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'invalid_input' });
     if (!(await store.deleteReview(req.params.id))) return res.status(404).json({ error: 'not_found' });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- إشعارات الموبايل للأدمن ---------- */
+router.get('/admin/push', requireAuth, requireAdmin, (req, res) => {
+  res.json({ publicKey: push.publicKey });
+});
+
+router.post('/admin/push', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!push.publicKey) return res.status(503).json({ error: 'push_off' });
+    const sub = push.parseSubscription(req.body);
+    if (!sub) return res.status(400).json({ error: 'invalid_input' });
+    await store.savePushSubscription({ ...sub, email: req.user.email });
+    if (req.body.test === true) {
+      const sent = await push.sendPush({ ...sub, seen_at: new Date() }, { title: '✅ الإشعارات اشتغلت', body: 'أي حجز جديد هيوصلك هنا على طول.', tag: 'test' })
+        .catch((err) => { console.error('فشل إشعار التجربة:', err.statusCode || '', err.message); return false; });
+      if (!sent) return res.status(502).json({ error: 'push_failed' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/admin/push', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (typeof req.body.endpoint !== 'string') return res.status(400).json({ error: 'invalid_input' });
+    await store.deletePushSubscription(req.body.endpoint);
     res.json({ ok: true });
   } catch (err) {
     next(err);

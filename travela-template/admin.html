@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Aqua Trip</title>
 <link rel="icon" href="favicon.ico">
+<link rel="manifest" href="/admin.webmanifest">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#0C3A42">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -353,6 +356,11 @@ td .sub{font-size:13px;color:var(--muted)}
       <div><strong>اعمل اسم مستخدم وباسورد</strong><span>عشان تدخل بيهم المرات الجاية من غير كود الإيميل.</span></div>
       <button class="btn btn-primary" type="button" id="setupNow">اعمله دلوقتي</button>
     </div>
+    <div class="setup-banner" id="pushBanner" hidden>
+      <i class="ri-notification-3-line" aria-hidden="true"></i>
+      <div><strong>خلّي الحجوزات توصلك على الموبايل</strong><span>إشعار فوري مع كل حجز جديد، حتى لو الصفحة مقفولة.</span></div>
+      <button class="btn btn-primary" type="button" id="pushNow">فعّل</button>
+    </div>
     <div class="setup-banner" id="pricesBanner" hidden>
       <i class="ri-price-tag-3-line" aria-hidden="true"></i>
       <div><strong>حدد أسعار الرحلات</strong><span>عشان سعر كل حجز يتحسب لوحده ويدخل في حسابات اليوم.</span></div>
@@ -563,6 +571,14 @@ td .sub{font-size:13px;color:var(--muted)}
 
     <!-- settings -->
     <div id="settingsPane" role="tabpanel" aria-labelledby="tabSettings" hidden>
+      <section class="fin-card" id="pushCard" aria-labelledby="pushTitle">
+        <h3 id="pushTitle"><i class="ri-notification-3-line" aria-hidden="true"></i>إشعارات الحجوزات على الجهاز ده</h3>
+        <p class="sub" id="pushState" aria-live="polite">لحظة واحدة…</p>
+        <button class="btn btn-primary" type="button" id="pushOn" hidden><i class="ri-notification-3-line" aria-hidden="true"></i>فعّل الإشعارات</button>
+        <button class="btn btn-ghost" type="button" id="pushTest" hidden><i class="ri-send-plane-line" aria-hidden="true"></i>ابعت إشعار تجربة</button>
+        <button class="btn btn-ghost" type="button" id="pushOff" hidden><i class="ri-notification-off-line" aria-hidden="true"></i>وقّف الإشعارات</button>
+      </section>
+
       <section class="fin-card" id="accountCard" aria-labelledby="accTitle">
         <h3 id="accTitle"><i class="ri-key-2-line" aria-hidden="true"></i>اسم المستخدم والباسورد</h3>
         <p class="sub" id="accState"></p>
@@ -770,7 +786,7 @@ td .sub{font-size:13px;color:var(--muted)}
   });
 
   async function logout() {
-    if (token) await api("/logout", "POST");
+    if (token) { await pushRemove(); pushStarted = false; await api("/logout", "POST"); }
     setToken(null);
     showPassLogin();
     $("codeForm").hidden = true;
@@ -1193,11 +1209,138 @@ td .sub{font-size:13px;color:var(--muted)}
     $("finRate").textContent = rate ? "1 € = " + money(rate, expCurrency) : "";
   }
 
+  /* ---------- إشعارات الحجوزات على الموبايل ---------- */
+  var pushKey = null, pushBusy = false, pushStarted = false;
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+  function keyBytes(k) {
+    var raw = atob(k.replace(/-/g, "+").replace(/_/g, "/")), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function sameKey(sub) {
+    var a = sub.options && sub.options.applicationServerKey, b = keyBytes(pushKey);
+    if (!a) return true;
+    a = new Uint8Array(a);
+    return a.length === b.length && a.every(function (x, i) { return x === b[i]; });
+  }
+  async function pushSub() {
+    if (!pushSupported) return null;
+    var reg = await navigator.serviceWorker.getRegistration("/admin-sw.js");
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+  function pushSave(sub, test) {
+    var j = sub.toJSON();
+    return api("/admin/push", "POST", { endpoint: j.endpoint, keys: j.keys, test: !!test });
+  }
+
+  function pushShow(on, text) {
+    $("pushState").textContent = text;
+    $("pushOn").hidden = on !== false;
+    $("pushTest").hidden = $("pushOff").hidden = on !== true;
+    // البانر للموبايل بس، والآيفون بيظهرله هو كمان عشان يعرف الخطوات
+    $("pushBanner").hidden = !(matchMedia("(pointer: coarse)").matches && pushKey && on !== true);
+  }
+
+  async function pushRender() {
+    if (!pushKey) return pushShow(null, "الإشعارات مش متاحة دلوقتي.");
+    if (!pushSupported) {
+      return pushShow(null, isIOS
+        ? "على الآيفون: افتح الصفحة دي من Safari، دوس زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية». بعدها افتح الداشبورد من الأيقونة الجديدة، سجّل دخول، وفعّل الإشعارات من هنا."
+        : "المتصفح ده مش بيدعم الإشعارات. افتح الداشبورد من Chrome.");
+    }
+    if (Notification.permission === "denied") {
+      return pushShow(null, "الإشعارات مقفولة للموقع ده من المتصفح. افتحها من إعدادات الموقع (علامة القفل جنب العنوان)، وبعدها حدّث الصفحة.");
+    }
+    var on = !!(await pushSub()) && Notification.permission === "granted";
+    pushShow(on, on
+      ? "الإشعارات شغالة. أي حجز جديد هيوصلك على الجهاز ده. لو عملت خروج من الداشبورد هتقف."
+      : "فعّلها عشان يوصلك إشعار فوري مع كل حجز جديد، حتى لو الداشبورد مقفولة.");
+  }
+
+  async function pushInit() {
+    if (pushStarted) return; // load بتتكرر كل دقيقتين، ودي مرة واحدة لكل دخول
+    pushStarted = true;
+    var r = await api("/admin/push");
+    pushKey = r.ok ? r.data.publicKey : null;
+    try {
+      // بنأكد الاشتراك عند السيرفر كل مرة، عشان لو المتصفح جدّده أو اتمسح من عندنا
+      var sub = pushKey && await pushSub();
+      if (sub && Notification.permission === "granted") {
+        if (sameKey(sub)) await pushSave(sub); else await sub.unsubscribe();
+      }
+    } catch (e) { /* الحالة بتظهر تحت */ }
+    pushRender();
+  }
+
+  async function pushEnable() {
+    if (pushBusy) return;
+    if (!pushSupported) { pushOpenCard(); return; }
+    pushBusy = true;
+    $("pushOn").disabled = $("pushNow").disabled = true;
+    $("pushNow").textContent = "جاري التفعيل…";
+    $("pushState").textContent = "جاري التفعيل، ممكن ياخد لحد دقيقة أول مرة…";
+    try {
+      if (await Notification.requestPermission() !== "granted") { toast("لازم توافق على الإشعارات من المتصفح", true); return; }
+      await navigator.serviceWorker.register("/admin-sw.js", { scope: "/" });
+      var reg = await navigator.serviceWorker.ready;
+      var sub = await reg.pushManager.getSubscription();
+      if (sub && !sameKey(sub)) { await sub.unsubscribe(); sub = null; }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
+      var r = await pushSave(sub, true);
+      if (r.ok) toast("تمام، الإشعارات اشتغلت");
+      else if (r.data.error === "push_failed") toast("الإشعارات اتفعلت، بس إشعار التجربة اتأخر. دوس «ابعت إشعار تجربة» بعد دقيقة");
+      else {
+        await sub.unsubscribe();
+        toast("الإشعارات ماشتغلتش، جرّب تاني", true);
+      }
+    } catch (e) {
+      toast("الإشعارات ماشتغلتش، جرّب تاني", true);
+    } finally {
+      pushBusy = false;
+      $("pushOn").disabled = $("pushNow").disabled = false;
+      $("pushNow").textContent = "فعّل";
+      pushRender();
+    }
+  }
+
+  async function pushRemove() {
+    try {
+      var sub = await pushSub();
+      if (!sub) return;
+      await api("/admin/push", "DELETE", { endpoint: sub.endpoint });
+      await sub.unsubscribe();
+    } catch (e) { /* الخروج ميقفش بسبب الإشعارات */ }
+  }
+
+  function pushOpenCard() {
+    $("tabSettings").click();
+    $("pushCard").scrollIntoView({ block: "center" });
+  }
+
+  $("pushOn").addEventListener("click", pushEnable);
+  $("pushNow").addEventListener("click", function () {
+    if (pushSupported && Notification.permission !== "denied") pushEnable(); else pushOpenCard();
+  });
+  $("pushOff").addEventListener("click", async function () { await pushRemove(); await pushRender(); toast("الإشعارات وقفت على الجهاز ده"); });
+  $("pushTest").addEventListener("click", async function () {
+    var sub = await pushSub(), r = sub ? await pushSave(sub, true) : { ok: false };
+    toast(r.ok ? "الإشعار اتبعت" : "الإشعار ماتبعتش، جرّب تاني", !r.ok);
+  });
+  // داس على الإشعار والداشبورد مفتوحة: هات الحجز الجديد
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", function (e) {
+      if (e.data === "open-bookings" && token) { $("tabBookings").click(); load("quiet"); }
+    });
+  }
+
   /* ---------- الإعدادات: اليوزر + الأسعار + العملة ---------- */
   var DESTINATIONS = ["Orange Bay", "Hula Hula Beach Island", "Speedboat Trip"];
   var prices = [];
 
   async function loadSettings() {
+    pushInit();
     var acc = await api("/admin/account");
     if (acc.ok) {
       $("setupBanner").hidden = !!acc.data.username;
