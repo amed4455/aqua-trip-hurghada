@@ -17,7 +17,7 @@ if (!configured) {
 }
 
 // بيرجّع true لو الإيميل اتبعت فعلاً، و false لو Gmail مش مضبوط (وضع التطوير)
-async function sendMail({ to, subject, text }) {
+async function sendMail({ to, subject, text, replyTo }) {
   if (!transporter) {
     console.log(`[DEV MAIL] to=${to}\n${subject}\n${text}\n`);
     return false;
@@ -27,6 +27,7 @@ async function sendMail({ to, subject, text }) {
     to,
     subject,
     text,
+    ...(replyTo && { replyTo }),
   });
   return true;
 }

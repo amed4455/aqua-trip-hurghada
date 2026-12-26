@@ -205,6 +205,12 @@
         ["Copy", "Copiar", "Копировать", "Kopieren", "Kopírovať", "Copiar", "نسخ"],
         ["Copied", "Copiado", "Скопировано", "Kopiert", "Skopírované", "Copiado", "اتنسخ"],
         ["Back", "Atrás", "Назад", "Zurück", "Späť", "Voltar", "رجوع"],
+        ["Please write your message.", "Escribe tu mensaje.", "Напишите ваше сообщение.", "Bitte schreiben Sie Ihre Nachricht.", "Napíšte svoju správu.", "Escreva sua mensagem.", "اكتب رسالتك."],
+        ["Sending…", "Enviando…", "Отправка…", "Wird gesendet…", "Odosiela sa…", "Enviando…", "جاري الإرسال…"],
+        ["Thank you! We received your message and will reply to your email.", "¡Gracias! Hemos recibido tu mensaje y te responderemos por correo electrónico.", "Спасибо! Мы получили ваше сообщение и ответим вам по электронной почте.", "Vielen Dank! Wir haben Ihre Nachricht erhalten und antworten Ihnen per E-Mail.", "Ďakujeme! Vašu správu sme dostali a odpovieme vám e-mailom.", "Obrigado! Recebemos sua mensagem e responderemos por e-mail.", "شكراً! رسالتك وصلتنا وهنرد عليك على إيميلك."],
+        ["We couldn't send your message. Please send it to us on WhatsApp.", "No pudimos enviar tu mensaje. Envíanoslo por WhatsApp.", "Не удалось отправить сообщение. Пожалуйста, отправьте его нам в WhatsApp.", "Ihre Nachricht konnte nicht gesendet werden. Bitte senden Sie sie uns per WhatsApp.", "Správu sa nepodarilo odoslať. Pošlite nám ju, prosím, cez WhatsApp.", "Não conseguimos enviar sua mensagem. Envie-a para nós pelo WhatsApp.", "مقدرناش نبعت رسالتك. ابعتهالنا على واتساب."],
+        ["You've sent several messages. Wait 10 minutes, or write to us on WhatsApp.", "Has enviado varios mensajes. Espera 10 minutos o escríbenos por WhatsApp.", "Вы отправили несколько сообщений. Подождите 10 минут или напишите нам в WhatsApp.", "Sie haben mehrere Nachrichten gesendet. Warten Sie 10 Minuten oder schreiben Sie uns auf WhatsApp.", "Odoslali ste viacero správ. Počkajte 10 minút alebo nám napíšte cez WhatsApp.", "Você enviou várias mensagens. Aguarde 10 minutos ou escreva para nós pelo WhatsApp.", "بعت كذا رسالة ورا بعض. استنى 10 دقايق أو كلمنا على واتساب."],
+        ["Send it on WhatsApp", "Enviar por WhatsApp", "Отправить в WhatsApp", "Per WhatsApp senden", "Poslať cez WhatsApp", "Enviar pelo WhatsApp", "ابعتها على واتساب"],
         ["Send booking on WhatsApp","Enviar reserva por WhatsApp", "Отправить бронь в WhatsApp", "Buchung per WhatsApp senden", "Poslať rezerváciu cez WhatsApp", "Enviar reserva pelo WhatsApp", "ابعت الحجز على واتساب"]
     ];
 

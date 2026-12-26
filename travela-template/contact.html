@@ -211,36 +211,40 @@
                         </div>
                     </div>
                     <div class="col-lg-8">
-                        <h3 class="mb-2">Send us a message</h3>
-                        <p class="mb-4">The contact form is currently inactive. Get a functional and working contact form with Ajax & PHP in a few minutes. Just copy and paste the files, add a little code and you're done. <a href="https://htmlcodex.com/contact-form">Download Now</a>.</p>
-                        <form>
+                        <h3 class="mb-4">Send us a message</h3>
+                        <form id="contactForm" method="post">
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <input type="text" class="form-control border-0" id="name" placeholder="Your Name">
+                                        <input type="text" class="form-control border-0" id="name" name="name" placeholder="Your Name" autocomplete="name" maxlength="100" required>
                                         <label for="name">Your Name</label>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-floating">
-                                        <input type="email" class="form-control border-0" id="email" placeholder="Your Email">
+                                        <input type="email" class="form-control border-0" id="email" name="email" placeholder="Your Email" autocomplete="email" maxlength="254" required>
                                         <label for="email">Your Email</label>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-floating">
-                                        <input type="text" class="form-control border-0" id="subject" placeholder="Subject">
+                                        <input type="text" class="form-control border-0" id="subject" name="subject" placeholder="Subject" maxlength="150">
                                         <label for="subject">Subject</label>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-floating">
-                                        <textarea class="form-control border-0" placeholder="Leave a message here" id="message" style="height: 160px"></textarea>
+                                        <textarea class="form-control border-0" placeholder="Leave a message here" id="message" name="message" maxlength="3000" required style="height: 160px"></textarea>
                                         <label for="message">Message</label>
                                     </div>
                                 </div>
+                                <div class="d-none" aria-hidden="true">
+                                    <input type="text" id="contactWebsite" name="website" tabindex="-1" autocomplete="off">
+                                </div>
                                 <div class="col-12">
-                                    <button class="btn btn-primary w-100 py-3" type="submit">Send Message</button>
+                                    <button class="btn btn-primary w-100 py-3" type="submit" id="contactSubmit">Send Message</button>
+                                    <div id="contactStatus" class="contact-status" role="status" aria-live="polite" tabindex="-1"></div>
+                                    <a id="contactWhatsApp" class="btn contact-wa w-100 py-3 mt-3" href="https://wa.me/201060300200" target="_blank" rel="noopener" hidden><i class="ri-whatsapp-line me-2" aria-hidden="true"></i><span>Send it on WhatsApp</span></a>
                                 </div>
                             </div>
                         </form>
@@ -383,6 +387,7 @@
         <script src="js/enhancements.js"></script>
         <script src="js/account.js"></script>
         <script src="js/whatsapp.js"></script>
+        <script src="js/contact.js"></script>
     </body>
 
 </html>

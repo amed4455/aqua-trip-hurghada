@@ -1734,3 +1734,22 @@ body.device-preview-open .back-to-top {
 
 /* Long email in footer: wrap instead of overflowing on narrow screens */
 .footer .footer-item a { overflow-wrap: anywhere; }
+
+/*** صفحة التواصل: نتيجة الإرسال ***/
+.contact-status:not(:empty) {
+    margin-top: 1rem;
+    padding: 0.875rem 1rem;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.contact-status:focus { outline: none; }
+.contact-status.is-ok { background: #EAF7F0; color: #0F5C31; }
+.contact-status.is-error { background: #FDECEC; color: #A11B1B; }
+
+.contact-wa,
+.contact-wa:focus,
+.contact-wa:hover { background: #13743d; color: #fff; }
+.contact-wa:hover { background: #0F5C31; }
+
+#contactForm [aria-invalid="true"] { box-shadow: 0 0 0 2px #A11B1B; }

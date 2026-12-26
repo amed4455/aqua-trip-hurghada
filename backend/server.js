@@ -18,28 +18,7 @@ app.get('/api/qr', (req, res) => {
   res.json({ ready: false, qr: state.qrDataUrl });
 });
 
-// فورم التواصل في الصفحة بيبعت الرسالة هنا، والباك اند بيوصلها لصاحب الصفحة على واتساب
-app.post('/api/contact', async (req, res) => {
-  const { name, phone, message } = req.body;
-
-  if (!name || !phone || !message) {
-    return res.status(400).json({ error: 'الاسم ورقم الهاتف والرسالة مطلوبين' });
-  }
-
-  if (!OWNER_NUMBER) {
-    return res.status(500).json({ error: 'رقم صاحب الصفحة غير مضبوط في إعدادات السيرفر (OWNER_NUMBER)' });
-  }
-
-  try {
-    const text = `📩 رسالة جديدة من الموقع\nالاسم: ${name}\nالهاتف: ${phone}\nالرسالة: ${message}`;
-    await sendMessage(OWNER_NUMBER, text);
-    res.json({ success: true });
-  } catch (err) {
-    res.status(503).json({ error: err.message });
-  }
-});
-
-// إشعار الحجوزات الجديدة بيتبعت لصاحب الشركة على واتساب كمان لو البوت متصل (auth.js بيستخدمه)
+// إشعار الحجوزات الجديدة ورسايل فورم التواصل بيتبعتوا لصاحب الشركة على واتساب كمان لو البوت متصل (auth.js بيستخدمه)
 if (OWNER_NUMBER) {
   app.set('notifyOwnerWhatsApp', (text) => (state.ready ? sendMessage(OWNER_NUMBER, text) : null));
 }

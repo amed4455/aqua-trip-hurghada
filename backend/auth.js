@@ -1020,4 +1020,68 @@ router.delete('/admin/reviews/:id', requireAuth, requireAdmin, async (req, res, 
   }
 });
 
+// فورم "تواصل معنا": الرسالة بتوصل لصاحب الشركة، والرد عليها بيروح للعميل على طول (Reply-To)
+const CONTACT_WINDOW_MS = 10 * 60 * 1000;
+const CONTACT_PER_EMAIL = 3;
+const contactHits = new Map();
+
+// الحد العام واسع لأن req.ip ورا Vercel ممكن يبقى واحد لكل الزوار - الحد الفعلي للشخص الواحد بالإيميل
+router.post('/contact', rateLimit(40, CONTACT_WINDOW_MS), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const name = cleanText(body.name, 100);
+    const email = normalizeEmail(body.email);
+    const subject = cleanText(body.subject || '', 150);
+    const message = cleanText(body.message, 3000);
+    // website خانة مخفية - البوتات بس اللي بتملاها. بنرفض بدل ما نقول "اتبعتت" عشان رسالة عميل حقيقي ماتضيعش
+    if (!name || !email || subject === null || !message || body.website) {
+      return res.status(400).json({ error: 'invalid_input' });
+    }
+
+    const now = Date.now();
+    const recent = (contactHits.get(email) || []).filter((t) => now - t < CONTACT_WINDOW_MS);
+    if (recent.length >= CONTACT_PER_EMAIL) return res.status(429).json({ error: 'rate_limited' });
+
+    const oneLine = (s) => s.replace(/\s+/g, ' ');
+    const text = [
+      '✉️ رسالة جديدة من صفحة التواصل في الموقع',
+      '',
+      `👤 الاسم: ${oneLine(name)}`,
+      `📧 الإيميل: ${email}`,
+      `📌 الموضوع: ${oneLine(subject) || '-'}`,
+      '',
+      message,
+      '',
+      '— اعمل Reply على الإيميل ده والرد هيوصل للعميل على طول.',
+    ].join('\n');
+
+    const whatsapp = req.app.get('notifyOwnerWhatsApp');
+    const jobs = [];
+    if (OWNER_EMAIL) {
+      jobs.push(sendMail({
+        to: OWNER_EMAIL,
+        subject: `✉️ رسالة من ${oneLine(name)}${subject ? `: ${oneLine(subject)}` : ''}`,
+        text,
+        replyTo: { name: oneLine(name), address: email },
+      }));
+    }
+    // null معناها إن البوت مش متصل، يعني الرسالة ماوصلتش
+    if (whatsapp) jobs.push(Promise.resolve().then(() => whatsapp(text)).then((r) => r !== null));
+    const results = await Promise.allSettled(jobs);
+    results.forEach((r) => {
+      if (r.status === 'rejected') console.error('فشل توصيل رسالة من فورم التواصل:', r.reason && r.reason.message);
+    });
+    // العميل يشوف "وصلت" بس لو اتبعتت فعلاً - غير كده الفورم بيعرض عليه يبعتها واتساب
+    if (!results.some((r) => r.status === 'fulfilled' && r.value)) {
+      return res.status(502).json({ error: 'send_failed' });
+    }
+
+    if (contactHits.size > 5000) contactHits.clear();
+    contactHits.set(email, [...recent, now]);
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
